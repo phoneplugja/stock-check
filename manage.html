@@ -7815,6 +7815,8 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
   const [deliveryZone,setDeliveryZone]=useState("None");
   const [deliveryCost,setDeliveryCost]=useState("");
   const [deliveryAddress,setDeliveryAddress]=useState("");
+  const [ticketFill,setTicketFill]=useState(null); // {id,name} when customer fields were filled from a repair ticket
+  const [extraDeliv,setExtraDeliv]=useState([]); // additional delivery fees: [{zone,cost,address}]
   // Optional fee / surcharge on the whole receipt (e.g. card surcharge)
   const [feeOn,setFeeOn]=useState(false);
   const [feeLabel,setFeeLabel]=useState("Card surcharge");
@@ -7946,6 +7948,15 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
         const tk=item.raw||{}; const cost=parseFloat(tk.finalCost)||parseFloat(tk.estimatedCost)||0; const paidSoFar=parseFloat(tk.totalPaid)||0;
         const balance=Math.max(0,cost-paidSoFar);
         setCart(c=>[...c,{type:"ticket",id:item.id,name:item.name.replace(/^Repair Deposit — /,"Repair — "),price:balance,qty:1,ticketId:item.id,isDeposit:true,ticketCost:cost,ticketPaid:paidSoFar,ticketBalance:balance,raw:item.raw}]);
+        // Fill the customer box from the ticket (only empty fields — never overwrite what's already typed). The name can still be
+        // edited for the receipt, or saved with 💾 Save Customer.
+        if(tk.customerName||tk.customerPhone||tk.customerEmail){
+          let filled=false;
+          if(!String(customerName||"").trim()&&tk.customerName){suppressSuggestRef.current=true;setCustomerName(tk.customerName);setIsExistingCustomer(false);filled=true;}
+          if(!String(customerPhone||"").trim()&&tk.customerPhone){setCustomerPhone(tk.customerPhone);filled=true;}
+          if(!String(customerEmail||"").trim()&&tk.customerEmail){setCustomerEmail(tk.customerEmail);filled=true;}
+          if(filled)setTicketFill({id:item.id,name:tk.customerName||""});
+        }
       }
       setSearch("");if(posCat==="all")setSearchResults([]);
     } else if(item.type==="imei_product"){
@@ -7969,7 +7980,9 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
   const updateCartField=(idx,k,v)=>setCart(c=>c.map((ci,i)=>i===idx?{...ci,[k]:k==="price"?parseFloat(v)||0:k==="qty"?Math.max(1,parseInt(v)||1):v}:ci));
 
   const totalDiscount=discounts.reduce((s,d)=>s+(parseFloat(d.amount)||0),0);
-  const deliveryCostNum=deliveryZone!=="None"?parseFloat(deliveryCost)||0:0;
+  const extraDelivActive=deliveryZone!=="None"?extraDeliv.filter(d=>d.zone&&d.zone!=="None"):[];
+  const deliveryCostNum=(deliveryZone!=="None"?parseFloat(deliveryCost)||0:0)+extraDelivActive.reduce((n,d)=>n+(parseFloat(d.cost)||0),0);
+  const deliveriesAll=deliveryZone!=="None"?[{zone:deliveryZone,cost:parseFloat(deliveryCost)||0,address:deliveryAddress},...extraDelivActive.map(d=>({zone:d.zone,cost:parseFloat(d.cost)||0,address:d.address||""}))]:[];
   const subtotal=cart.reduce((s,i)=>s+(i.price*(i.qty||1)),0)+deliveryCostNum;
   const preFeeTotal=Math.max(0,subtotal-totalDiscount-(appliedCredit?.amount||0));
   const surchargeNum=(feeOn&&!isExchange&&!isReturn)?Math.round((parseFloat(feeVal)||0)*100)/100:0;
@@ -8059,7 +8072,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
     setLinkedInv(null);setExchCreditOverride("");setExchDiscSel([]);
     setCart([]);setCustomerName("");setCustomerPhone("");setCustomerEmail("");setCustomerCompany("");setIsExistingCustomer(false);
     setDiscounts([]);setNewDiscType("General");setNewDiscAmt("");
-    setDeliveryZone("None");setDeliveryCost("");setDeliveryAddress("");
+    setDeliveryZone("None");setDeliveryCost("");setDeliveryAddress("");setExtraDeliv([]);setTicketFill(null);
     setFeeOn(false);setFeeLabel("Card surcharge");setFeeMode("pct");setFeeVal("");
     setCash("");setDebitCard("");setCreditCard("");setNcbTransfer("");setScotiaTransfer("");setOtherPayment("");
     setNote("");setIsExchange(false);setIsReturn(false);setExchangeOrigSale(null);setReturnOrigSale(null);setReturnItems([]);
@@ -8070,7 +8083,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
 
   const parkSale=async()=>{
     if(!cart.length){alert("Cart is empty.");return;}
-    const parked={id:Date.now().toString(),cart,customerName,customerPhone,customerEmail,discounts,deliveryZone,deliveryCost,deliveryAddress,feeOn,feeLabel,feeMode,feeVal,note,parkedAt:new Date().toISOString(),parkedBy:user?.name||"Unknown"};
+    const parked={id:Date.now().toString(),cart,customerName,customerPhone,customerEmail,discounts,deliveryZone,deliveryCost,deliveryAddress,extraDeliv,feeOn,feeLabel,feeMode,feeVal,note,parkedAt:new Date().toISOString(),parkedBy:user?.name||"Unknown"};
     const updated=[parked,...parkedSales];
     await save("tpp-parked-sales",updated);setParkedSales(updated);
     resetForm();alert(`✅ Sale parked as #${parked.id.slice(-4)}. Any staff member can retrieve it.`);
@@ -8080,7 +8093,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
     setCart(parked.cart);setCustomerName(parked.customerName||"");setCustomerPhone(parked.customerPhone||"");
     setCustomerEmail(parked.customerEmail||"");setDiscounts(parked.discounts||[]);
     setDeliveryZone(parked.deliveryZone||"None");setDeliveryCost(parked.deliveryCost||"");
-    setDeliveryAddress(parked.deliveryAddress||"");setNote(parked.note||"");
+    setDeliveryAddress(parked.deliveryAddress||"");setExtraDeliv(parked.extraDeliv||[]);setNote(parked.note||"");
     setFeeOn(!!parked.feeOn);setFeeLabel(parked.feeLabel||"Card surcharge");setFeeMode(parked.feeMode||"pct");setFeeVal(parked.feeVal||"");
     const updated=parkedSales.filter(p=>p.id!==parked.id);
     await save("tpp-parked-sales",updated);setParkedSales(updated);
@@ -8219,7 +8232,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
       const sale={
         id:saleId,customerName,customerPhone,customerEmail,...(customerCompany.trim()?{customerCompany:customerCompany.trim()}:{}),
         items:cart.map(i=>(i.type==="product"&&i.raw?.publicName)?{...i,publicName:i.raw.publicName}:i),subtotal,discounts,totalDiscount,total,
-        deliveryZone,deliveryCost:deliveryCostNum,deliveryAddress,
+        deliveryZone:deliveriesAll.length>1?deliveriesAll.map(d=>d.zone).join(" + "):deliveryZone,deliveryCost:deliveryCostNum,deliveryAddress:deliveriesAll.length>1?deliveriesAll.map(d=>d.address).filter(Boolean).join(" | "):deliveryAddress,...(deliveriesAll.length>1?{deliveries:deliveriesAll}:{}),
         ...(surchargeNum>0?{surcharge:surchargeNum,surchargeLabel:(feeLabel||"").trim()||"Card surcharge",}:{}),
         cash:parseFloat(cash)||0,debit_card:parseFloat(debitCard)||0,
         credit_card:parseFloat(creditCard)||0,ncb_transfer:parseFloat(ncbTransfer)||0,
@@ -8763,6 +8776,8 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
               E("button",{onClick:()=>{setCustomerName("");setCustomerPhone("");setCustomerEmail("");setCustomerSuggestions([]);setShowNewCustomer(false);setIsExistingCustomer(false);},style:{background:T.redLt,color:T.red,border:"none",borderRadius:6,padding:"4px 10px",fontSize:11,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},"✕ Clear")
             )
       ),
+      ticketFill&&cart.some(i=>i.ticketId===ticketFill.id)&&E("div",{style:{background:T.blueLt,border:`1px solid ${T.border}`,borderRadius:8,padding:"7px 10px",fontSize:12,color:T.blue,fontWeight:600,marginBottom:8}},
+        `🎫 Filled from repair ticket ${ticketFill.id}. Change the name below if the receipt should show someone else, or tap 💾 Save Customer to keep them in your customer list.`),
       E(Field,{label:"Company (optional)"},E(Input,{placeholder:"e.g. PSP 281",value:customerCompany,onChange:e=>{setCustomerCompany(e.target.value);setIsExistingCustomer(false);}})),
       E("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}},
         E("div",{style:{position:"relative"}},
@@ -8809,7 +8824,13 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
       deliveryZone!=="None"&&E("div",{style:{display:"grid",gridTemplateColumns:"1fr 2fr",gap:10,marginTop:8}},
         E(Field,{label:"Delivery Cost (JMD)"},E(Input,{type:"number",placeholder:"0",value:deliveryCost,onChange:e=>setDeliveryCost(e.target.value)})),
         E(Field,{label:"Delivery Address"},E(Input,{placeholder:"Full address",value:deliveryAddress,onChange:e=>setDeliveryAddress(e.target.value)}))
-      )
+      ),
+      deliveryZone!=="None"&&extraDeliv.map((d,k)=>E("div",{key:k,style:{display:"grid",gridTemplateColumns:"1.1fr 1fr 2fr auto",gap:10,marginTop:8,alignItems:"end"}},
+        E(Field,{label:`Delivery ${k+2} zone`},E(Sel,{value:d.zone,onChange:e=>setExtraDeliv(prev=>prev.map((x,j)=>j===k?{...x,zone:e.target.value}:x))},DELIVERY_ZONES.map(z=>E("option",{key:z,value:z},z)))),
+        E(Field,{label:"Cost (JMD)"},E(Input,{type:"number",placeholder:"0",value:d.cost,onChange:e=>setExtraDeliv(prev=>prev.map((x,j)=>j===k?{...x,cost:e.target.value}:x))})),
+        E(Field,{label:"Address"},E(Input,{placeholder:"Full address",value:d.address,onChange:e=>setExtraDeliv(prev=>prev.map((x,j)=>j===k?{...x,address:e.target.value}:x))})),
+        E("button",{type:"button",title:"Remove this delivery",onClick:()=>setExtraDeliv(prev=>prev.filter((_,j)=>j!==k)),style:{background:T.redLt||"#FEE2E2",color:T.red,border:"none",borderRadius:8,padding:"10px 12px",cursor:"pointer",fontWeight:700}},"✕"))),
+      deliveryZone!=="None"&&E("button",{type:"button",onClick:()=>setExtraDeliv(prev=>[...prev,{zone:"Kingston",cost:"",address:""}]),style:{marginTop:8,background:"none",border:`1px dashed ${T.border}`,borderRadius:8,padding:"7px 12px",fontSize:12,fontWeight:700,color:T.blue,cursor:"pointer"}},"+ Add another delivery fee")
     ),
 
     // Fee / surcharge (owner & management)
