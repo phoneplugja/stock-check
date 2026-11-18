@@ -10309,6 +10309,9 @@ function OwnerShell({
     id: "eod-history",
     label: "📅 EOD Log"
   }, {
+    id: "sales-report",
+    label: "📈 Sales Report"
+  }, {
     id: "debt",
     label: "💳 Debt"
   }, {
@@ -10530,7 +10533,7 @@ function OwnerShell({
   }), tab === "rental" && /*#__PURE__*/React.createElement(RentalIncomeForm, {
     user: user,
     onDone: fetchAll
-  }), tab === "expense-history" && /*#__PURE__*/React.createElement(ExpenseHistory, null), tab === "eod-history" && /*#__PURE__*/React.createElement(EodHistory, null), tab === "debt" && /*#__PURE__*/React.createElement(DebtLedger, null), tab === "credits" && /*#__PURE__*/React.createElement(StoreCreditsTab, null), tab === "customers" && /*#__PURE__*/React.createElement(CustomersTab, null), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: true }), tab === "purchases" && /*#__PURE__*/React.createElement(PurchasesTab, null), tab === "invoices" && /*#__PURE__*/React.createElement(InvoicesTab, null), tab === "valuation" && /*#__PURE__*/React.createElement(InventoryValuation, { phones: data.phones || [] }), tab === "count" && /*#__PURE__*/React.createElement(InventoryCount, { user: user, isOwner: true }), tab === "testing" && /*#__PURE__*/React.createElement(ProductsTab, { data: data, user: user, fetchAll: fetchAll, updatePhones: updatePhones, archiveOldSales: archiveOldSales, initialSubTab: "testing" }), tab === "payroll" && /*#__PURE__*/React.createElement(PayrollManager, null), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user }), tab === "settings" && /*#__PURE__*/React.createElement(SettingsTab, null), tab === "import-export" && /*#__PURE__*/React.createElement(DataImportExportTab, null))));
+  }), tab === "expense-history" && /*#__PURE__*/React.createElement(ExpenseHistory, null), tab === "eod-history" && /*#__PURE__*/React.createElement(EodHistory, null), tab === "sales-report" && /*#__PURE__*/React.createElement(SalesReport, null), tab === "debt" && /*#__PURE__*/React.createElement(DebtLedger, null), tab === "credits" && /*#__PURE__*/React.createElement(StoreCreditsTab, null), tab === "customers" && /*#__PURE__*/React.createElement(CustomersTab, null), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: true }), tab === "purchases" && /*#__PURE__*/React.createElement(PurchasesTab, null), tab === "invoices" && /*#__PURE__*/React.createElement(InvoicesTab, null), tab === "valuation" && /*#__PURE__*/React.createElement(InventoryValuation, { phones: data.phones || [] }), tab === "count" && /*#__PURE__*/React.createElement(InventoryCount, { user: user, isOwner: true }), tab === "testing" && /*#__PURE__*/React.createElement(ProductsTab, { data: data, user: user, fetchAll: fetchAll, updatePhones: updatePhones, archiveOldSales: archiveOldSales, initialSubTab: "testing" }), tab === "payroll" && /*#__PURE__*/React.createElement(PayrollManager, null), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user }), tab === "settings" && /*#__PURE__*/React.createElement(SettingsTab, null), tab === "import-export" && /*#__PURE__*/React.createElement(DataImportExportTab, null))));
 }
 
 
@@ -11118,6 +11121,159 @@ function ExpenseHistory() {
 }
 
 // ── EOD History (search + full view) ─────────────────────────────────────────
+// ── Sales Report: items sold + amount earned per day / week / month over any date range (display + export) ──
+function SalesReport() {
+  const E = React.createElement;
+  const [sales, setSales] = useState(null);
+  const today = todayStr();
+  const [from, setFrom] = useState(today.slice(0, 7) + "-01");
+  const [to, setTo] = useState(today);
+  const [group, setGroup] = useState("day");
+  const [kind, setKind] = useState("all");
+  const [q, setQ] = useState("");
+  const [openKey, setOpenKey] = useState(null);
+  const [showAllItems, setShowAllItems] = useState(false);
+  useEffect(() => { loadArr("tpp-sales").then(s => setSales(s || [])); }, []);
+
+  const dateOf = s => String(s.date || (s.createdAt || "")).slice(0, 10);
+  const wkStart = ds => { const d = new Date(ds + "T12:00:00Z"); const dow = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - dow); return d.toISOString().slice(0, 10); };
+  const nice = ds => { try { return new Date(ds + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }); } catch { return ds; } };
+  const keyOf = ds => group === "day" ? ds : group === "week" ? wkStart(ds) : ds.slice(0, 7);
+  const labelOf = k => group === "day" ? nice(k) + " " + k.slice(0, 4) : group === "week" ? nice(k) + " – " + nice(addDaysStr(k, 6)) : new Date(k + "-01T12:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const setPreset = p => {
+    const t = todayStr(); const ws = wkStart(t);
+    if (p === "today") { setFrom(t); setTo(t); }
+    else if (p === "yesterday") { const y = addDaysStr(t, -1); setFrom(y); setTo(y); }
+    else if (p === "week") { setFrom(ws); setTo(t); }
+    else if (p === "7") { setFrom(addDaysStr(t, -6)); setTo(t); }
+    else if (p === "30") { setFrom(addDaysStr(t, -29)); setTo(t); }
+    else if (p === "month") { setFrom(t.slice(0, 7) + "-01"); setTo(t); }
+    else if (p === "lastmonth") { const first = t.slice(0, 7) + "-01"; const lastEnd = addDaysStr(first, -1); setFrom(lastEnd.slice(0, 7) + "-01"); setTo(lastEnd); }
+  };
+
+  const data = React.useMemo(() => {
+    if (!sales) return null;
+    const byId = new Map(sales.map(x => [x.id, x]));
+    const kindOf = i => (String(i.id || "").startsWith("svc-") || i.type === "ticket" || i.type === "service") ? "repair" : (i.type === "catalog_phone" || i.type === "phone") ? "phone" : "product";
+    const cogsOf = i => i.type === "catalog_phone" ? (parseFloat(i.raw?.unit?.cost) || 0) : i.type === "product" ? (parseFloat(i.raw?.cost) || 0) : 0;
+    const revOf = sale => {
+      const t = parseFloat(sale.total) || 0;
+      if (sale.isExchange && sale.exchangeOrigSaleId) {
+        const o = byId.get(sale.exchangeOrigSaleId);
+        const credit = sale.exchangeCredit != null ? parseFloat(sale.exchangeCredit) || 0 : (parseFloat(o && o.total) || 0);
+        return t - (o && !o.voided ? credit : 0);
+      }
+      return t;
+    };
+    const periods = new Map(); // key -> { receipts, qty, revenue, cost, items: Map(name -> {qty, value, kind}) }
+    const itemsAll = new Map();
+    const addItem = (map, name, k, qty, value) => { const r = map.get(name) || { name, kind: k, qty: 0, value: 0 }; r.qty += qty; r.value += value; map.set(name, r); };
+    let nSales = 0;
+    sales.forEach(s => {
+      if (s.voided) return;
+      const d = dateOf(s); if (!d || d < from || d > to) return;
+      const k = keyOf(d);
+      const P = periods.get(k) || { key: k, receipts: 0, qty: 0, revenue: 0, cost: 0, items: new Map() };
+      periods.set(k, P);
+      nSales++; P.receipts++;
+      P.revenue += revOf(s);
+      const sign = s.isReturn ? -1 : 1;
+      (s.items || []).forEach(i => {
+        const kd = kindOf(i); const qty = (i.qty || 1) * sign;
+        const val = (parseFloat(i.price) || 0) * (i.qty || 1) * (s.isReturn ? (parseFloat(i.price) < 0 ? 1 : -1) : 1);
+        const nm = i.name || "Item";
+        P.qty += qty; P.cost += cogsOf(i) * qty;
+        addItem(P.items, nm, kd, qty, val); addItem(itemsAll, nm, kd, qty, val);
+      });
+      // Items handed back on an exchange come off at the price they were sold for.
+      (s.exchangeHandedBack || []).forEach(h => {
+        const o = byId.get(s.exchangeOrigSaleId); const oi = o && (o.items || []).find(x => x.id === h.id);
+        const price = oi ? (parseFloat(oi.price) || 0) : 0; const qty = h.qty || 1;
+        const nm = h.name || (oi && oi.name) || "Item"; const kd = oi ? kindOf(oi) : "product";
+        P.qty -= qty; P.cost -= (parseFloat(h.cost) || 0) * qty;
+        addItem(P.items, nm, kd, -qty, -price * qty); addItem(itemsAll, nm, kd, -qty, -price * qty);
+      });
+    });
+    const rows = [...periods.values()].sort((a, b) => a.key < b.key ? -1 : 1);
+    return { rows, itemsAll: [...itemsAll.values()], nSales };
+  }, [sales, from, to, group]);
+
+  const kindOk = r => kind === "all" || r.kind === kind;
+  const qOk = r => !q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase());
+  const th = { textAlign: "left", fontSize: 11, color: T.muted, textTransform: "uppercase", letterSpacing: ".04em", padding: "8px 10px", borderBottom: `2px solid ${T.border}`, whiteSpace: "nowrap" };
+  const thr = { ...th, textAlign: "right" };
+  const td = { padding: "8px 10px", borderBottom: `1px solid ${T.border}`, fontSize: 13 };
+  const tdr = { ...td, textAlign: "right", whiteSpace: "nowrap" };
+  const chip = (label, on, fn) => E("button", { key: label, type: "button", onClick: fn, style: { padding: "6px 12px", borderRadius: 99, border: `1.5px solid ${on ? T.blue : T.border}`, background: on ? T.blueLt : "#fff", color: on ? T.blue : T.text, fontSize: 12, fontWeight: on ? 700 : 500, cursor: "pointer", fontFamily: "inherit" } }, label);
+
+  if (!data) return E("div", { style: { padding: 30, textAlign: "center", color: T.muted } }, "Loading sales…");
+  const { rows, itemsAll } = data;
+  // Item filters apply to the item lists; period totals always use the full receipt amounts.
+  const totRevenue = rows.reduce((n, r) => n + r.revenue, 0), totQty = rows.reduce((n, r) => n + r.qty, 0), totReceipts = rows.reduce((n, r) => n + r.receipts, 0), totCost = rows.reduce((n, r) => n + r.cost, 0);
+  const dayCount = Math.max(1, Math.round((new Date(to + "T12:00:00Z") - new Date(from + "T12:00:00Z")) / 86400000) + 1);
+  const itemList = itemsAll.filter(r => kindOk(r) && qOk(r)).sort((a, b) => b.value - a.value);
+  const shownItems = showAllItems ? itemList : itemList.slice(0, 60);
+  const periodItems = k => [...(rows.find(r => r.key === k)?.items.values() || [])].filter(r => kindOk(r) && qOk(r)).sort((a, b) => b.value - a.value);
+
+  const exportFile = () => {
+    try {
+      const gl = group === "day" ? "Day" : group === "week" ? "Week" : "Month";
+      const wsP = [[gl, "Receipts", "Items sold", "Revenue (JMD)", "Cost of items (JMD)", "Gross profit (JMD)"], ...rows.map(r => [labelOf(r.key), r.receipts, r.qty, Math.round(r.revenue * 100) / 100, Math.round(r.cost * 100) / 100, Math.round((r.revenue - r.cost) * 100) / 100])];
+      const wsI = [[gl, "Item", "Type", "Qty", "Amount (JMD)"]];
+      rows.forEach(r => [...r.items.values()].sort((a, b) => b.value - a.value).forEach(i => wsI.push([labelOf(r.key), i.name, i.kind, i.qty, Math.round(i.value * 100) / 100])));
+      const wsT = [["Item", "Type", "Qty", "Amount (JMD)"], ...itemsAll.slice().sort((a, b) => b.value - a.value).map(i => [i.name, i.kind, i.qty, Math.round(i.value * 100) / 100])];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(wsP), "By " + gl.toLowerCase());
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(wsI), "Items by " + gl.toLowerCase());
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(wsT), "Items total");
+      XLSX.writeFile(wb, `TPP_Sales_Report_${from}_to_${to}.xlsx`);
+    } catch (e) { console.error("Sales report export:", e); alert("Couldn't create the file: " + (e && e.message ? e.message : e)); }
+  };
+
+  return E("div", { style: { maxWidth: 980 } },
+    E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 } },
+      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "📈 Sales Report"),
+      E(Btn, { variant: "green", onClick: exportFile, style: { fontSize: 12 } }, "📥 Export to Excel")),
+    E(Card, { style: { marginBottom: 14 } },
+      E("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 } },
+        [["today", "Today"], ["yesterday", "Yesterday"], ["week", "This week"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["month", "This month"], ["lastmonth", "Last month"]].map(([k, l]) => chip(l, false, () => setPreset(k)))),
+      E("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, alignItems: "end" } },
+        E(Field, { label: "From" }, E(Input, { type: "date", value: from, max: to, onChange: e => setFrom(e.target.value || from) })),
+        E(Field, { label: "To" }, E(Input, { type: "date", value: to, min: from, max: today, onChange: e => setTo(e.target.value || to) })),
+        E(Field, { label: "Group by" }, E("div", { style: { display: "flex", gap: 6 } }, [["day", "Day"], ["week", "Week"], ["month", "Month"]].map(([k, l]) => chip(l, group === k, () => { setGroup(k); setOpenKey(null); })))))),
+    E("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: 14 } },
+      E(StatCard, { label: "Amount earned", value: fmtMoney(totRevenue), color: T.green, sub: `${fmtMoney(totRevenue / dayCount)} per day` }),
+      E(StatCard, { label: "Items sold", value: totQty, color: T.blue, sub: `${totReceipts} receipt${totReceipts === 1 ? "" : "s"}` }),
+      E(StatCard, { label: "Gross profit", value: fmtMoney(totRevenue - totCost), color: (totRevenue - totCost) >= 0 ? T.green : T.red, sub: "Revenue − cost of items" })),
+    rows.length === 0
+      ? E(Card, null, E("div", { style: { textAlign: "center", color: T.muted, padding: 20 } }, "No sales in this date range."))
+      : E(Card, { style: { marginBottom: 14, padding: 0, overflowX: "auto" } },
+          E("table", { style: { width: "100%", borderCollapse: "collapse" } },
+            E("thead", null, E("tr", null, E("th", { style: th }, group === "day" ? "Day" : group === "week" ? "Week" : "Month"), E("th", { style: thr }, "Receipts"), E("th", { style: thr }, "Items sold"), E("th", { style: thr }, "Amount earned"), E("th", { style: thr }, "Gross profit"))),
+            E("tbody", null, rows.map(r => [
+              E("tr", { key: r.key, onClick: () => setOpenKey(openKey === r.key ? null : r.key), style: { cursor: "pointer", background: openKey === r.key ? T.blueLt : "transparent" } },
+                E("td", { style: { ...td, fontWeight: 600 } }, (openKey === r.key ? "▾ " : "▸ ") + labelOf(r.key)),
+                E("td", { style: tdr }, r.receipts), E("td", { style: tdr }, r.qty), E("td", { style: { ...tdr, fontWeight: 700 } }, fmtMoney(r.revenue)), E("td", { style: tdr }, fmtMoney(r.revenue - r.cost))),
+              openKey === r.key && E("tr", { key: r.key + "-d" }, E("td", { colSpan: 5, style: { padding: "6px 10px 14px 28px", background: "#F9FAFB", borderBottom: `1px solid ${T.border}` } },
+                E("table", { style: { width: "100%", borderCollapse: "collapse" } }, E("tbody", null,
+                  periodItems(r.key).map(i => E("tr", { key: i.name }, E("td", { style: { padding: "4px 6px", fontSize: 12.5 } }, i.name), E("td", { style: { padding: "4px 6px", fontSize: 12.5, textAlign: "right", width: 60 } }, "× " + i.qty), E("td", { style: { padding: "4px 6px", fontSize: 12.5, textAlign: "right", width: 130 } }, fmtMoney(i.value))))))))
+            ]).flat()),
+            E("tfoot", null, E("tr", null, E("td", { style: { ...td, fontWeight: 800 } }, "Total"), E("td", { style: { ...tdr, fontWeight: 800 } }, totReceipts), E("td", { style: { ...tdr, fontWeight: 800 } }, totQty), E("td", { style: { ...tdr, fontWeight: 800 } }, fmtMoney(totRevenue)), E("td", { style: { ...tdr, fontWeight: 800 } }, fmtMoney(totRevenue - totCost)))))),
+    E(Card, { style: { padding: 0 } },
+      E("div", { style: { padding: "14px 16px 6px", display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between" } },
+        E(ST, null, "Items sold in this period"),
+        E("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" } },
+          [["all", "All"], ["phone", "Phones"], ["product", "Accessories"], ["repair", "Repairs"]].map(([k, l]) => chip(l, kind === k, () => setKind(k))),
+          E(Input, { placeholder: "🔍 Search item…", value: q, onChange: e => setQ(e.target.value), style: { ...iS, width: 170, padding: "6px 10px", fontSize: 12 } }))),
+      E("div", { style: { overflowX: "auto" } },
+        E("table", { style: { width: "100%", borderCollapse: "collapse" } },
+          E("thead", null, E("tr", null, E("th", { style: th }, "Item"), E("th", { style: thr }, "Qty"), E("th", { style: thr }, "Amount"))),
+          E("tbody", null, shownItems.map(i => E("tr", { key: i.name }, E("td", { style: td }, i.name), E("td", { style: tdr }, i.qty), E("td", { style: { ...tdr, fontWeight: 600 } }, fmtMoney(i.value)))),
+            shownItems.length === 0 && E("tr", null, E("td", { colSpan: 3, style: { ...td, textAlign: "center", color: T.muted } }, "No items match.")))),
+        itemList.length > 60 && E("div", { style: { padding: 12, textAlign: "center" } }, E("button", { onClick: () => setShowAllItems(v => !v), style: { background: "none", border: "none", color: T.blue, fontWeight: 700, cursor: "pointer", fontSize: 13 } }, showAllItems ? "Show fewer" : `Show all ${itemList.length} items`)))),
+    E("div", { style: { fontSize: 11, color: T.muted, marginTop: 10, lineHeight: 1.5 } }, "Voided receipts are excluded. Returns come off the items and amounts; exchanges count only the difference. Item amounts are at the price sold, before receipt discounts, so they can add up to a little more than 'Amount earned'. Repair parts cost is in Expenses, not in gross profit here."));
+}
+
 function EodHistory() {
   const E = React.createElement;
   const [eods, setEods] = useState([]);
