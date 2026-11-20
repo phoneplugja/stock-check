@@ -10310,7 +10310,7 @@ function OwnerShell({
     label: "📅 EOD Log"
   }, {
     id: "sales-report",
-    label: "📈 Sales Report"
+    label: "📈 Reports"
   }, {
     id: "debt",
     label: "💳 Debt"
@@ -10533,7 +10533,7 @@ function OwnerShell({
   }), tab === "rental" && /*#__PURE__*/React.createElement(RentalIncomeForm, {
     user: user,
     onDone: fetchAll
-  }), tab === "expense-history" && /*#__PURE__*/React.createElement(ExpenseHistory, null), tab === "eod-history" && /*#__PURE__*/React.createElement(EodHistory, null), tab === "sales-report" && /*#__PURE__*/React.createElement(SalesReport, null), tab === "debt" && /*#__PURE__*/React.createElement(DebtLedger, null), tab === "credits" && /*#__PURE__*/React.createElement(StoreCreditsTab, null), tab === "customers" && /*#__PURE__*/React.createElement(CustomersTab, null), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: true }), tab === "purchases" && /*#__PURE__*/React.createElement(PurchasesTab, null), tab === "invoices" && /*#__PURE__*/React.createElement(InvoicesTab, null), tab === "valuation" && /*#__PURE__*/React.createElement(InventoryValuation, { phones: data.phones || [] }), tab === "count" && /*#__PURE__*/React.createElement(InventoryCount, { user: user, isOwner: true }), tab === "testing" && /*#__PURE__*/React.createElement(ProductsTab, { data: data, user: user, fetchAll: fetchAll, updatePhones: updatePhones, archiveOldSales: archiveOldSales, initialSubTab: "testing" }), tab === "payroll" && /*#__PURE__*/React.createElement(PayrollManager, null), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user }), tab === "settings" && /*#__PURE__*/React.createElement(SettingsTab, null), tab === "import-export" && /*#__PURE__*/React.createElement(DataImportExportTab, null))));
+  }), tab === "expense-history" && /*#__PURE__*/React.createElement(ExpenseHistory, null), tab === "eod-history" && /*#__PURE__*/React.createElement(EodHistory, null), tab === "sales-report" && /*#__PURE__*/React.createElement(ReportsTab, null), tab === "debt" && /*#__PURE__*/React.createElement(DebtLedger, null), tab === "credits" && /*#__PURE__*/React.createElement(StoreCreditsTab, null), tab === "customers" && /*#__PURE__*/React.createElement(CustomersTab, null), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: true }), tab === "purchases" && /*#__PURE__*/React.createElement(PurchasesTab, null), tab === "invoices" && /*#__PURE__*/React.createElement(InvoicesTab, null), tab === "valuation" && /*#__PURE__*/React.createElement(InventoryValuation, { phones: data.phones || [] }), tab === "count" && /*#__PURE__*/React.createElement(InventoryCount, { user: user, isOwner: true }), tab === "testing" && /*#__PURE__*/React.createElement(ProductsTab, { data: data, user: user, fetchAll: fetchAll, updatePhones: updatePhones, archiveOldSales: archiveOldSales, initialSubTab: "testing" }), tab === "payroll" && /*#__PURE__*/React.createElement(PayrollManager, null), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user }), tab === "settings" && /*#__PURE__*/React.createElement(SettingsTab, null), tab === "import-export" && /*#__PURE__*/React.createElement(DataImportExportTab, null))));
 }
 
 
@@ -11232,7 +11232,7 @@ function SalesReport() {
 
   return E("div", { style: { maxWidth: 980 } },
     E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 } },
-      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "📈 Sales Report"),
+      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "Sales by day / week / month"),
       E(Btn, { variant: "green", onClick: exportFile, style: { fontSize: 12 } }, "📥 Export to Excel")),
     E(Card, { style: { marginBottom: 14 } },
       E("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 } },
@@ -11272,6 +11272,548 @@ function SalesReport() {
             shownItems.length === 0 && E("tr", null, E("td", { colSpan: 3, style: { ...td, textAlign: "center", color: T.muted } }, "No items match.")))),
         itemList.length > 60 && E("div", { style: { padding: 12, textAlign: "center" } }, E("button", { onClick: () => setShowAllItems(v => !v), style: { background: "none", border: "none", color: T.blue, fontWeight: 700, cursor: "pointer", fontSize: 13 } }, showAllItems ? "Show fewer" : `Show all ${itemList.length} items`)))),
     E("div", { style: { fontSize: 11, color: T.muted, marginTop: 10, lineHeight: 1.5 } }, "Voided receipts are excluded. Returns come off the items and amounts; exchanges count only the difference. Item amounts are at the price sold, before receipt discounts, so they can add up to a little more than 'Amount earned'. Repair parts cost is in Expenses, not in gross profit here."));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// REPORTS — one tab, many reports. Each report builds { cards, tables[], note } from the stored data;
+// the same tables are rendered on screen and written to Excel.
+// ═══════════════════════════════════════════════════════════════════════════
+const DEFAULT_LOW_STOCK = 2;
+const REPORT_GROUPS = [
+  { g: "📦 Inventory", items: [["stock", "Current stock & cost"], ["reorder", "Low stock / reorder"], ["slow", "Slow movers"], ["nocost", "Missing costs"]] },
+  { g: "🛒 Sales", items: [["period", "Sales by day / week / month"], ["best", "Best & worst sellers"], ["category", "By category & brand"], ["staff", "By staff"], ["payment", "By payment method"], ["adjust", "Discounts, returns, exchanges, voids"]] },
+  { g: "💹 Profit", items: [["margin", "Margins & below-cost"], ["pnl", "Monthly profit & loss"]] },
+  { g: "🚚 Suppliers", items: [["supplier", "Spend by supplier"], ["pricehist", "Price history per item"]] },
+  { g: "🔧 Repairs", items: [["repprofit", "Repair profit & parts"], ["aging", "Open ticket aging"]] },
+  { g: "💰 Money", items: [["debts", "Debts & store credits"], ["variance", "EOD vs sales vs deposits"]] },
+  { g: "👥 Customers", items: [["customers", "Top & repeat customers"]] },
+];
+const REPORT_NEEDS_DATES = new Set(["best", "category", "staff", "payment", "adjust", "margin", "pnl", "supplier", "repprofit", "variance", "customers", "nocost"]);
+
+function ReportsTab() {
+  const E = React.createElement;
+  const today = todayStr();
+  const [rep, setRep] = useState("stock");
+  const [data, setData] = useState(null);
+  const [loadErr, setLoadErr] = useState("");
+  const [from, setFrom] = useState(today.slice(0, 7) + "-01");
+  const [to, setTo] = useState(today);
+  const [q, setQ] = useState("");
+  const [slowDays, setSlowDays] = useState(60);
+  const [adjKind, setAdjKind] = useState("all");
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const g = async k => { try { return await loadArr(k); } catch (e) { return []; } };
+        const [sales, expenses, receives, tickets, debts, credits, eod, deposits, rental, ledger, pos] = await Promise.all([
+          g("tpp-sales"), g("tpp-expenses"), g("tpp-stock-receives"), g("tpp-tickets-v1"), g("tpp-debts"), g("tpp-store-credits"),
+          g("tpp-eod"), g("tpp-deposits"), g("tpp-rental-income"), g("tpp-purchases-ledger"), g("tpp-purchase-orders")]);
+        let catalog = []; try { catalog = (await loadCatalog()) || []; } catch (e) { catalog = []; }
+        if (alive) setData({ sales, expenses, receives, tickets, debts, credits, eod, deposits, rental, ledger, pos, catalog });
+      } catch (e) { if (alive) setLoadErr(String(e && e.message || e)); }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const dateOf = s => String(s.date || s.createdAt || "").slice(0, 10);
+  const inR = d => d && d >= from && d <= to;
+  const rnd = n => Math.round((parseFloat(n) || 0) * 100) / 100;
+  const ql = q.trim().toLowerCase();
+  const qOk = (...t) => !ql || t.some(x => String(x || "").toLowerCase().includes(ql));
+  const dayDiff = (a, b) => Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 86400000);
+  const monthsBetween = (a, b) => { const out = []; let m = a.slice(0, 7); const end = b.slice(0, 7); let guard = 0; while (m <= end && guard++ < 240) { out.push(m); const y = +m.slice(0, 4), mo = +m.slice(5, 7); m = mo === 12 ? (y + 1) + "-01" : y + "-" + String(mo + 1).padStart(2, "0"); } return out; };
+  const monthLabel = m => { try { return new Date(m + "-01T12:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }); } catch { return m; } };
+  const pct = (a, b) => b ? (a / b) * 100 : 0;
+
+  // ── Sales → flat lines (voided excluded, returns negative, exchange hand-backs subtract) ──
+  const base = React.useMemo(() => {
+    if (!data) return null;
+    const byId = new Map(data.sales.map(x => [x.id, x]));
+    const kindOf = i => (String(i.id || "").startsWith("svc-") || i.type === "ticket" || i.type === "service") ? "repair" : (i.type === "catalog_phone" || i.type === "phone") ? "phone" : "product";
+    const cogsOf = i => i.type === "catalog_phone" ? (parseFloat(i.raw?.unit?.cost) || 0) : i.type === "product" ? (parseFloat(i.raw?.cost) || 0) : 0;
+    const catOf = i => { const k = kindOf(i); if (k === "repair") return "Repairs / services"; return (i.raw && (i.raw.category || (i.raw.product && i.raw.product.category))) || (k === "phone" ? "Phones" : "Uncategorised"); };
+    const pidOf = i => i.type === "catalog_phone" ? (i.raw?.product?.id || null) : (kindOf(i) === "repair" ? null : (i.raw?.id || i.id || null));
+    const revOf = sale => {
+      const t = parseFloat(sale.total) || 0;
+      if (sale.isExchange && sale.exchangeOrigSaleId) {
+        const o = byId.get(sale.exchangeOrigSaleId);
+        const credit = sale.exchangeCredit != null ? parseFloat(sale.exchangeCredit) || 0 : (parseFloat(o && o.total) || 0);
+        return t - (o && !o.voided ? credit : 0);
+      }
+      return t;
+    };
+    const sl = [];
+    data.sales.forEach(s => {
+      if (s.voided) return;
+      const d = dateOf(s); if (!d) return;
+      const sign = s.isReturn ? -1 : 1; const lines = [];
+      (s.items || []).forEach(i => {
+        const qty = (i.qty || 1) * sign;
+        const val = (parseFloat(i.price) || 0) * (i.qty || 1) * (s.isReturn ? (parseFloat(i.price) < 0 ? 1 : -1) : 1);
+        lines.push({ name: i.name || "Item", kind: kindOf(i), cat: catOf(i), pid: pidOf(i), qty, value: val, cost: cogsOf(i) * qty, noCost: kindOf(i) !== "repair" && cogsOf(i) <= 0 });
+      });
+      (s.exchangeHandedBack || []).forEach(h => {
+        const o = byId.get(s.exchangeOrigSaleId); const oi = o && (o.items || []).find(x => x.id === h.id);
+        const price = oi ? (parseFloat(oi.price) || 0) : 0; const qty = h.qty || 1;
+        lines.push({ name: h.name || (oi && oi.name) || "Item", kind: oi ? kindOf(oi) : "product", cat: oi ? catOf(oi) : "Uncategorised", pid: oi ? pidOf(oi) : null, qty: -qty, value: -price * qty, cost: -(parseFloat(h.cost) || 0) * qty, noCost: false });
+      });
+      sl.push({ s, d, rev: revOf(s), lines });
+    });
+    return { byId, sl };
+  }, [data]);
+
+  const th = { textAlign: "left", fontSize: 11, color: T.muted, textTransform: "uppercase", letterSpacing: ".04em", padding: "8px 10px", borderBottom: `2px solid ${T.border}`, whiteSpace: "nowrap" };
+  const td = { padding: "8px 10px", borderBottom: `1px solid ${T.border}`, fontSize: 13 };
+  const chip = (label, on, fn) => E("button", { key: label, type: "button", onClick: fn, style: { padding: "6px 12px", borderRadius: 99, border: `1.5px solid ${on ? T.blue : T.border}`, background: on ? T.blueLt : "#fff", color: on ? T.blue : T.text, fontWeight: 600, fontSize: 12, cursor: "pointer" } }, label);
+  const setPreset = p => {
+    const t = todayStr();
+    if (p === "today") { setFrom(t); setTo(t); }
+    else if (p === "7") { setFrom(addDaysStr(t, -6)); setTo(t); }
+    else if (p === "30") { setFrom(addDaysStr(t, -29)); setTo(t); }
+    else if (p === "month") { setFrom(t.slice(0, 7) + "-01"); setTo(t); }
+    else if (p === "lastmonth") { const first = t.slice(0, 7) + "-01"; const le = addDaysStr(first, -1); setFrom(le.slice(0, 7) + "-01"); setTo(le); }
+    else if (p === "3m") { setFrom(addDaysStr(t, -89)); setTo(t); }
+    else if (p === "year") { setFrom(t.slice(0, 4) + "-01-01"); setTo(t); }
+  };
+
+  // ── Shared indexes ──────────────────────────────────────────────────────────
+  const soldIdx = React.useMemo(() => {
+    const m = new Map(); if (!base) return m;
+    const c90 = addDaysStr(todayStr(), -89);
+    base.sl.forEach(x => x.lines.forEach(l => {
+      if (!l.pid) return;
+      const r = m.get(l.pid) || { last: "", q90: 0, qAll: 0 };
+      if (l.qty > 0 && x.d > r.last) r.last = x.d;
+      r.qAll += l.qty; if (x.d >= c90) r.q90 += l.qty;
+      m.set(l.pid, r);
+    }));
+    return m;
+  }, [base]);
+  const posById = React.useMemo(() => new Map(((data && data.pos) || []).map(p => [p.id, p])), [data]);
+  // receives with landed (JMD) unit cost
+  const recvs = React.useMemo(() => ((data && data.receives) || []).map(r => {
+    const po = posById.get(r.poId); const f = po ? poLandedFactor(po) : 1;
+    const qty = parseFloat(r.qty) || 0; const cost = (parseFloat(r.unitCost) || 0) * f;
+    return { ...r, qty, landed: rnd(cost), total: rnd(cost * qty), date: String(r.receivedDate || r.createdAt || "").slice(0, 10), supplier: (r.supplier || "").trim() || "(no supplier)" };
+  }), [data, posById]);
+  const lastRecv = React.useMemo(() => {
+    const m = new Map(); recvs.slice().sort((a, b) => a.date < b.date ? -1 : 1).forEach(r => { if (r.productId) m.set(r.productId, r); }); return m;
+  }, [recvs]);
+  const lowLevel = p => (p.lowStock != null && p.lowStock !== "" && !isNaN(p.lowStock)) ? parseInt(p.lowStock) : DEFAULT_LOW_STOCK;
+  const stockUnits = p => (p.units || []).filter(u => !/sold|return|void|write/i.test(u.status || ""));
+  const stockQty = p => isImeiCategory(p.category) ? getAvailableStock(p) : (parseFloat(p.stock) || 0);
+  const stockCost = p => isImeiCategory(p.category) ? (p.units || []).filter(u => u.status === "Available").reduce((n, u) => n + (parseFloat(u.cost) || 0), 0) : (parseFloat(p.stock) || 0) * (parseFloat(p.cost) || 0);
+  const BRANDS = [["Samsung", /samsung|galaxy/i], ["Apple", /iphone|apple|ipad|airpod/i], ["Google", /google|pixel/i], ["Motorola", /moto/i], ["Xiaomi", /xiaomi|redmi|poco/i], ["Huawei", /huawei/i], ["Tecno", /tecno/i], ["Infinix", /infinix/i], ["Oppo", /oppo/i], ["OnePlus", /oneplus/i], ["Nokia", /nokia/i], ["Honor", /honor/i], ["Realme", /realme/i], ["Vivo", /vivo/i], ["ZTE", /zte/i]];
+  const brandOf = n => { const b = BRANDS.find(([, re]) => re.test(n || "")); return b ? b[0] : "Other / generic"; };
+
+  const R = {};
+  // ── 1. Current stock & cost ──
+  R.stock = () => {
+    const plain = [], phones = [], cats = new Map();
+    const bump = (cat, qty, cost, retail) => { const c = cats.get(cat) || { cat, items: 0, qty: 0, cost: 0, retail: 0 }; c.items++; c.qty += qty; c.cost += cost; c.retail += retail; cats.set(cat, c); };
+    (data.catalog || []).forEach(p => {
+      if (isImeiCategory(p.category)) {
+        stockUnits(p).forEach(u => {
+          if (!qOk(p.name, p.category, u.imei)) return;
+          const cost = parseFloat(u.cost) || 0; const price = u.sellPrice ? parseFloat(u.sellPrice) : (p.variable_price ? null : parseFloat(p.price) || 0);
+          phones.push({ item: p.name, cat: p.category, imei: u.imei || "", cost: rnd(cost), price: price == null ? "" : rnd(price), profit: price == null ? "" : rnd(price - cost), received: u.receivedDate || "", status: u.status || "Available", supplier: u.supplier || "" });
+          if (u.status === "Available") bump(p.category, 1, cost, price || 0);
+        });
+      } else {
+        const qty = parseFloat(p.stock) || 0; if (qty <= 0 || !qOk(p.name, p.category)) return;
+        const cost = parseFloat(p.cost) || 0; const price = p.variable_price ? null : (parseFloat(p.price) || 0);
+        plain.push({ item: p.name, cat: p.category, qty, unit: rnd(cost), total: rnd(cost * qty), price: price == null ? "" : rnd(price), profit: price == null ? "" : rnd((price - cost) * qty) });
+        bump(p.category, qty, cost * qty, (price || 0) * qty);
+      }
+    });
+    plain.sort((a, b) => a.cat.localeCompare(b.cat) || a.item.localeCompare(b.item));
+    phones.sort((a, b) => a.cat.localeCompare(b.cat) || a.item.localeCompare(b.item));
+    const catRows = [...cats.values()].sort((a, b) => b.cost - a.cost).map(c => ({ cat: c.cat, items: c.items, qty: c.qty, cost: rnd(c.cost), retail: rnd(c.retail), profit: rnd(c.retail - c.cost) }));
+    const tc = catRows.reduce((n, c) => n + c.cost, 0), tr = catRows.reduce((n, c) => n + c.retail, 0), tq = catRows.reduce((n, c) => n + c.qty, 0);
+    return {
+      cards: [{ label: "Cash tied up in stock", value: fmtMoney(tc), color: T.blue, sub: "What you paid" }, { label: "Retail value", value: fmtMoney(tr), color: T.text, sub: "At selling price" }, { label: "Potential profit", value: fmtMoney(tr - tc), color: T.green, sub: "If it all sells" }, { label: "Units in stock", value: tq, color: T.text, sub: `${catRows.length} categories` }],
+      tables: [
+        { title: "Totals by category", cols: [{ h: "Category", k: "cat" }, { h: "Products", k: "items", t: "num" }, { h: "Qty left", k: "qty", t: "num" }, { h: "Cost (paid)", k: "cost", t: "money" }, { h: "Retail value", k: "retail", t: "money" }, { h: "Potential profit", k: "profit", t: "money" }], rows: catRows, foot: { cat: "TOTAL", qty: tq, cost: rnd(tc), retail: rnd(tr), profit: rnd(tr - tc) } },
+        { title: "Accessories, parts & other stock", cols: [{ h: "Item", k: "item" }, { h: "Category", k: "cat" }, { h: "Qty left", k: "qty", t: "num" }, { h: "Cost each", k: "unit", t: "money" }, { h: "Total cost", k: "total", t: "money" }, { h: "Selling price", k: "price", t: "money" }, { h: "Potential profit", k: "profit", t: "money" }], rows: plain },
+        { title: "Phones — one row per unit", cols: [{ h: "Phone", k: "item" }, { h: "Category", k: "cat" }, { h: "IMEI", k: "imei" }, { h: "Cost (paid)", k: "cost", t: "money" }, { h: "Selling price", k: "price", t: "money" }, { h: "Potential profit", k: "profit", t: "money" }, { h: "Date received", k: "received" }, { h: "Status", k: "status" }, { h: "Supplier", k: "supplier" }], rows: phones },
+      ],
+      note: "Accessory and part costs are the stored average cost (weighted when you receive new stock). Phones show the exact cost of each unit. Totals count Available stock only; phones in Testing etc. are listed but not added to the category totals. Variable-price items show no selling price."
+    };
+  };
+  // ── 2. Low stock / reorder ──
+  R.reorder = () => {
+    const rows = [];
+    (data.catalog || []).forEach(p => {
+      const qty = stockQty(p), lvl = lowLevel(p); if (qty > lvl) return;
+      const si = soldIdx.get(p.id), lr = lastRecv.get(p.id);
+      if (!(qty > 0 || (si && si.q90 > 0) || lr)) return;
+      if (!qOk(p.name, p.category)) return;
+      rows.push({ item: p.name, cat: p.category, qty, lvl, custom: p.lowStock != null && p.lowStock !== "" ? "custom" : "default", sold90: si ? si.q90 : 0, supplier: lr ? lr.supplier : "", lastCost: lr ? lr.landed : "", lastDate: lr ? lr.date : "", cost: rnd(parseFloat(p.cost) || 0) });
+    });
+    rows.sort((a, b) => (a.qty - b.qty) || (b.sold90 - a.sold90));
+    const out = rows.filter(r => r.qty <= 0).length;
+    return {
+      cards: [{ label: "Need reordering", value: rows.length, color: rows.length ? T.amber : T.green, sub: `at or below their low-stock level` }, { label: "Already out", value: out, color: out ? T.red : T.green, sub: "zero left" }],
+      tables: [{ title: "Reorder list (most urgent first)", cols: [{ h: "Item", k: "item" }, { h: "Category", k: "cat" }, { h: "Qty left", k: "qty", t: "num" }, { h: "Reorder at", k: "lvl", t: "num" }, { h: "Level set", k: "custom" }, { h: "Sold (90 days)", k: "sold90", t: "num" }, { h: "Last supplier", k: "supplier" }, { h: "Last cost", k: "lastCost", t: "money" }, { h: "Last received", k: "lastDate" }], rows, flag: r => r.qty <= 0 }],
+      note: `Low-stock level is ${DEFAULT_LOW_STOCK} unless you set one on the product (Products tab → Edit → "Low-stock level"). Phones count Available units. Items that have never been sold or received and are at zero are left out.`
+    };
+  };
+  // ── 3. Slow movers ──
+  R.slow = () => {
+    const rows = [];
+    (data.catalog || []).forEach(p => {
+      const qty = stockQty(p); if (qty <= 0 || !qOk(p.name, p.category)) return;
+      const si = soldIdx.get(p.id); const last = si && si.last ? si.last : "";
+      const days = last ? dayDiff(last, todayStr()) : null;
+      if (days != null && days < slowDays) return;
+      rows.push({ item: p.name, cat: p.category, qty, tied: rnd(stockCost(p)), last: last || "Never sold", days: days == null ? "—" : days, _s: days == null ? 99999 : days });
+    });
+    rows.sort((a, b) => b.tied - a.tied);
+    const tot = rows.reduce((n, r) => n + r.tied, 0);
+    return {
+      cards: [{ label: `Not sold in ${slowDays}+ days`, value: rows.length, color: T.amber, sub: "products with stock" }, { label: "Cash tied up", value: fmtMoney(tot), color: T.red, sub: "in slow stock" }],
+      tables: [{ title: "Slow movers (most cash tied up first)", cols: [{ h: "Item", k: "item" }, { h: "Category", k: "cat" }, { h: "Qty left", k: "qty", t: "num" }, { h: "Cash tied up", k: "tied", t: "money" }, { h: "Last sold", k: "last" }, { h: "Days since", k: "days", t: "num" }], rows, foot: { item: "TOTAL", tied: rnd(tot) } }],
+      note: "Based on the last receipt that sold each product (returns don't count as a sale). Change the number of days above."
+    };
+  };
+  // ── 4. Missing costs ──
+  R.nocost = () => {
+    const stockRows = [], soldMap = new Map();
+    (data.catalog || []).forEach(p => {
+      if (isImeiCategory(p.category)) {
+        (p.units || []).filter(u => u.status === "Available" && !(parseFloat(u.cost) > 0)).forEach(u => { if (qOk(p.name, u.imei)) stockRows.push({ item: p.name, cat: p.category, imei: u.imei || "", qty: 1, price: rnd(parseFloat(u.sellPrice) || parseFloat(p.price) || 0) }); });
+      } else if ((parseFloat(p.stock) || 0) > 0 && !(parseFloat(p.cost) > 0) && qOk(p.name, p.category)) stockRows.push({ item: p.name, cat: p.category, imei: "", qty: parseFloat(p.stock) || 0, price: rnd(parseFloat(p.price) || 0) });
+    });
+    base.sl.forEach(x => { if (!inR(x.d)) return; x.lines.forEach(l => { if (!l.noCost || l.kind === "repair") return; if (!qOk(l.name)) return; const r = soldMap.get(l.name) || { item: l.name, cat: l.cat, qty: 0, revenue: 0 }; r.qty += l.qty; r.revenue += l.value; soldMap.set(l.name, r); }); });
+    const soldRows = [...soldMap.values()].map(r => ({ ...r, revenue: rnd(r.revenue) })).sort((a, b) => b.revenue - a.revenue);
+    return {
+      cards: [{ label: "In stock, no cost", value: stockRows.length, color: stockRows.length ? T.red : T.green, sub: "profit can't be worked out" }, { label: "Sold with no cost", value: soldRows.length, color: soldRows.length ? T.red : T.green, sub: `items, ${from} → ${to}` }],
+      tables: [
+        { title: "Stock with no cost recorded", cols: [{ h: "Item", k: "item" }, { h: "Category", k: "cat" }, { h: "IMEI", k: "imei" }, { h: "Qty", k: "qty", t: "num" }, { h: "Selling price", k: "price", t: "money" }], rows: stockRows },
+        { title: "Sold in this period with no cost (profit overstated)", cols: [{ h: "Item", k: "item" }, { h: "Category", k: "cat" }, { h: "Qty sold", k: "qty", t: "num" }, { h: "Revenue", k: "revenue", t: "money" }], rows: soldRows },
+      ],
+      note: "Fix these by editing the product's cost in the Products tab (or receiving it through a purchase order). Until then, their profit shows as the full selling price."
+    };
+  };
+  // ── Sales helpers ──
+  const slIn = () => base.sl.filter(x => inR(x.d));
+  const aggLines = (filterFn) => {
+    const m = new Map();
+    slIn().forEach(x => x.lines.forEach(l => { if (filterFn && !filterFn(l)) return; const r = m.get(l.name) || { item: l.name, cat: l.cat, kind: l.kind, qty: 0, revenue: 0, cost: 0 }; r.qty += l.qty; r.revenue += l.value; r.cost += l.cost; m.set(l.name, r); }));
+    return [...m.values()].map(r => ({ ...r, revenue: rnd(r.revenue), cost: rnd(r.cost), profit: rnd(r.revenue - r.cost), margin: rnd(pct(r.revenue - r.cost, r.revenue)) }));
+  };
+  const itemCols = [{ h: "Item", k: "item" }, { h: "Category", k: "cat" }, { h: "Qty", k: "qty", t: "num" }, { h: "Revenue", k: "revenue", t: "money" }, { h: "Cost", k: "cost", t: "money" }, { h: "Profit", k: "profit", t: "money" }, { h: "Margin", k: "margin", t: "pct" }];
+
+  // ── 6. Best & worst sellers ──
+  R.best = () => {
+    const all = aggLines(l => l.kind !== "repair").filter(r => qOk(r.item, r.cat));
+    const byQty = all.slice().sort((a, b) => b.qty - a.qty).slice(0, 25);
+    const byProfit = all.slice().sort((a, b) => b.profit - a.profit).slice(0, 25);
+    const worst = all.filter(r => r.qty > 0).sort((a, b) => a.profit - b.profit).slice(0, 25);
+    return {
+      cards: [{ label: "Different items sold", value: all.length, color: T.blue, sub: `${from} → ${to}` }, { label: "Top seller (qty)", value: byQty[0] ? byQty[0].qty : 0, color: T.green, sub: byQty[0] ? byQty[0].item : "—" }, { label: "Top profit item", value: byProfit[0] ? fmtMoney(byProfit[0].profit) : "—", color: T.green, sub: byProfit[0] ? byProfit[0].item : "—" }],
+      tables: [{ title: "Top 25 by quantity sold", cols: itemCols, rows: byQty }, { title: "Top 25 by profit", cols: itemCols, rows: byProfit }, { title: "Lowest profit (bottom 25 — red = losing money)", cols: itemCols, rows: worst, flag: r => r.profit < 0 }],
+      note: "Repairs/services are in the category report. Amounts are at the item's listed selling price (before any receipt-level discount). Items sold with no cost recorded show full price as profit — see Missing costs."
+    };
+  };
+  // ── 7. By category & brand ──
+  R.category = () => {
+    const mk = (keyFn) => { const m = new Map(); slIn().forEach(x => x.lines.forEach(l => { const k = keyFn(l); const r = m.get(k) || { key: k, qty: 0, revenue: 0, cost: 0 }; r.qty += l.qty; r.revenue += l.value; r.cost += l.cost; m.set(k, r); })); const arr = [...m.values()]; const tot = arr.reduce((n, r) => n + r.revenue, 0); return arr.sort((a, b) => b.revenue - a.revenue).map(r => ({ ...r, revenue: rnd(r.revenue), cost: rnd(r.cost), profit: rnd(r.revenue - r.cost), margin: rnd(pct(r.revenue - r.cost, r.revenue)), share: rnd(pct(r.revenue, tot)) })); };
+    const cats = mk(l => l.cat).filter(r => qOk(r.key));
+    const brands = mk(l => l.kind === "repair" ? "Repairs / services" : brandOf(l.name)).filter(r => qOk(r.key));
+    const cols = (h) => [{ h, k: "key" }, { h: "Qty", k: "qty", t: "num" }, { h: "Revenue", k: "revenue", t: "money" }, { h: "Cost", k: "cost", t: "money" }, { h: "Profit", k: "profit", t: "money" }, { h: "Margin", k: "margin", t: "pct" }, { h: "Share of sales", k: "share", t: "pct" }];
+    const tr = cats.reduce((n, r) => n + r.revenue, 0);
+    return {
+      cards: [{ label: "Item revenue", value: fmtMoney(tr), color: T.green, sub: `${cats.length} categories` }, { label: "Best category", value: cats[0] ? cats[0].key : "—", color: T.blue, sub: cats[0] ? fmtMoney(cats[0].revenue) : "" }],
+      tables: [{ title: "By category (phones, cases, glass, repairs…)", cols: cols("Category"), rows: cats }, { title: "By brand (read from the item name)", cols: cols("Brand"), rows: brands }],
+      note: "Repairs/services at the till have no cost here — repair parts are tracked on the ticket (see Repair profit)."
+    };
+  };
+  // ── 8. By staff ──
+  R.staff = () => {
+    const m = new Map(); const sm = new Map(base.sl.map(y => [y.s, y]));
+    (data.sales || []).forEach(s => {
+      const d = dateOf(s); if (!inR(d)) return;
+      const k = (s.servedBy || "").trim() || "(not recorded)";
+      const r = m.get(k) || { staff: k, receipts: 0, revenue: 0, items: 0, discount: 0, voids: 0, returns: 0, exchanges: 0 };
+      if (s.voided) { r.voids++; m.set(k, r); return; }
+      const x = sm.get(s);
+      r.receipts++; r.revenue += x ? x.rev : (parseFloat(s.total) || 0); r.items += x ? x.lines.reduce((n, l) => n + l.qty, 0) : 0;
+      r.discount += parseFloat(s.totalDiscount) || 0; if (s.isReturn) r.returns++; if (s.isExchange) r.exchanges++;
+      m.set(k, r);
+    });
+    const rows = [...m.values()].filter(r => qOk(r.staff)).map(r => ({ ...r, revenue: rnd(r.revenue), discount: rnd(r.discount), avg: rnd(r.receipts ? r.revenue / r.receipts : 0) })).sort((a, b) => b.revenue - a.revenue);
+    return {
+      cards: [{ label: "Staff with sales", value: rows.length, color: T.blue, sub: `${from} → ${to}` }, { label: "Top seller", value: rows[0] ? rows[0].staff : "—", color: T.green, sub: rows[0] ? fmtMoney(rows[0].revenue) : "" }],
+      tables: [{ title: "Sales by staff member", cols: [{ h: "Staff", k: "staff" }, { h: "Receipts", k: "receipts", t: "num" }, { h: "Revenue", k: "revenue", t: "money" }, { h: "Avg receipt", k: "avg", t: "money" }, { h: "Items", k: "items", t: "num" }, { h: "Discounts given", k: "discount", t: "money" }, { h: "Returns", k: "returns", t: "num" }, { h: "Exchanges", k: "exchanges", t: "num" }, { h: "Voids", k: "voids", t: "num" }], rows }],
+      note: "Uses the 'served by' name on each receipt. Voided receipts are counted under Voids only."
+    };
+  };
+  // ── 9. By payment method ──
+  R.payment = () => {
+    const keys = [["cash", "Cash (after change)"], ["debit_card", "Debit card"], ["credit_card", "Credit card"], ["ncb_transfer", "NCB transfer"], ["scotia_transfer", "Scotia transfer"], ["other_payment", "Other"]];
+    const tot = {}; keys.forEach(([k]) => tot[k] = 0); let credit = 0, n = 0;
+    const perDay = new Map();
+    (data.sales || []).forEach(s => {
+      if (s.voided) return; const d = dateOf(s); if (!inR(d)) return; n++;
+      const sign = s.isReturn ? -1 : 1; let paid = 0; const day = perDay.get(d) || { date: d, cash: 0, card: 0, transfer: 0, other: 0 };
+      keys.forEach(([k]) => { let v = Math.abs(parseFloat(s[k]) || 0); if (k === "cash") v = Math.max(0, v - (parseFloat(s.change) || 0)); v *= sign; tot[k] += v; paid += v; if (k === "cash") day.cash += v; else if (k === "debit_card" || k === "credit_card") day.card += v; else if (k === "other_payment") day.other += v; else day.transfer += v; });
+      if (s.appliedCreditId && !s.isReturn) { const c = (parseFloat(s.total) || 0) - paid; if (c > 0) credit += c; }
+      perDay.set(d, day);
+    });
+    const sum = Object.values(tot).reduce((a, b) => a + b, 0) + credit;
+    const rows = keys.map(([k, l]) => ({ method: l, amount: rnd(tot[k]), share: rnd(pct(tot[k], sum)) })).concat(credit > 0 ? [{ method: "Store credit applied", amount: rnd(credit), share: rnd(pct(credit, sum)) }] : []);
+    const days = [...perDay.values()].sort((a, b) => a.date < b.date ? -1 : 1).map(r => ({ ...r, cash: rnd(r.cash), card: rnd(r.card), transfer: rnd(r.transfer), other: rnd(r.other), total: rnd(r.cash + r.card + r.transfer + r.other) }));
+    return {
+      cards: [{ label: "Cash", value: fmtMoney(tot.cash), color: T.green, sub: `${rnd(pct(tot.cash, sum))}% of takings` }, { label: "Cards", value: fmtMoney(tot.debit_card + tot.credit_card), color: T.blue, sub: `${n} receipts` }, { label: "Transfers", value: fmtMoney(tot.ncb_transfer + tot.scotia_transfer), color: T.text, sub: "NCB + Scotia" }],
+      tables: [{ title: "Money received by method", cols: [{ h: "Method", k: "method" }, { h: "Amount", k: "amount", t: "money" }, { h: "Share", k: "share", t: "pct" }], rows, foot: { method: "TOTAL", amount: rnd(sum) } }, { title: "By day", cols: [{ h: "Date", k: "date" }, { h: "Cash", k: "cash", t: "money" }, { h: "Cards", k: "card", t: "money" }, { h: "Transfers", k: "transfer", t: "money" }, { h: "Other", k: "other", t: "money" }, { h: "Total", k: "total", t: "money" }], rows: days }],
+      note: "Cash is what was kept after giving change. Includes ticket deposits and payments taken at the till."
+    };
+  };
+  // ── 10. Discounts, returns, exchanges, voids ──
+  R.adjust = () => {
+    const rows = [];
+    (data.sales || []).forEach(s => {
+      const d = dateOf(s); if (!inR(d)) return;
+      const types = []; if (s.voided) types.push("Void"); if (s.isReturn) types.push("Return"); if (s.isExchange) types.push("Exchange"); if ((parseFloat(s.totalDiscount) || 0) > 0) types.push("Discount");
+      if (!types.length) return;
+      if (adjKind !== "all" && !types.includes(adjKind)) return;
+      const name = (s.customerName || "").trim();
+      if (!qOk(s.id, name, s.servedBy, s.note, s.voidReason)) return;
+      rows.push({ date: d, id: String(s.id || ""), type: types.join(" + "), customer: name, staff: s.servedBy || "", total: rnd(s.total), discount: rnd(s.totalDiscount), reason: s.voidReason || s.voidedReason || s.returnReason || s.note || "", _types: types });
+    });
+    rows.sort((a, b) => a.date < b.date ? 1 : -1);
+    const cnt = t => rows.filter(r => r._types.includes(t)).length;
+    const dsum = rows.reduce((n, r) => n + (r.discount || 0), 0);
+    return {
+      cards: [{ label: "Voids", value: cnt("Void"), color: cnt("Void") ? T.red : T.green, sub: `${from} → ${to}` }, { label: "Returns", value: cnt("Return"), color: T.amber, sub: "" }, { label: "Exchanges", value: cnt("Exchange"), color: T.blue, sub: "" }, { label: "Discounts given", value: fmtMoney(dsum), color: T.text, sub: `${cnt("Discount")} receipts` }],
+      tables: [{ title: "Receipts with a discount, return, exchange or void", cols: [{ h: "Date", k: "date" }, { h: "Receipt", k: "id" }, { h: "Type", k: "type" }, { h: "Customer", k: "customer" }, { h: "Staff", k: "staff" }, { h: "Total", k: "total", t: "money" }, { h: "Discount", k: "discount", t: "money" }, { h: "Reason / note", k: "reason" }], rows, flag: r => r._types.includes("Void") }],
+      extra: E("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 } }, ["all", "Void", "Return", "Exchange", "Discount"].map(k => chip(k === "all" ? "All" : k + "s", adjKind === k, () => setAdjKind(k)))),
+      note: "Red rows are voided receipts. Voided receipts are not counted in any sales total."
+    };
+  };
+  // ── 11. Margins & below-cost ──
+  R.margin = () => {
+    const items = aggLines(l => l.kind !== "repair").filter(r => qOk(r.item, r.cat)).map(r => ({ ...r, avgPrice: rnd(r.qty ? r.revenue / r.qty : 0), avgCost: rnd(r.qty ? r.cost / r.qty : 0) })).sort((a, b) => a.margin - b.margin);
+    const below = [];
+    slIn().forEach(x => x.lines.forEach(l => { if (l.kind === "repair" || l.qty <= 0 || l.noCost || !qOk(l.name)) return; const up = l.value / l.qty, uc = l.cost / l.qty; if (up < uc - 0.005) below.push({ date: x.d, receipt: String(x.s.id || ""), item: l.name, qty: l.qty, price: rnd(up), cost: rnd(uc), loss: rnd((uc - up) * l.qty), staff: x.s.servedBy || "" }); }));
+    below.sort((a, b) => b.loss - a.loss);
+    const cm = new Map(); items.forEach(r => { const c = cm.get(r.cat) || { cat: r.cat, qty: 0, revenue: 0, cost: 0 }; c.qty += r.qty; c.revenue += r.revenue; c.cost += r.cost; cm.set(r.cat, c); });
+    const cats = [...cm.values()].map(c => ({ ...c, revenue: rnd(c.revenue), cost: rnd(c.cost), profit: rnd(c.revenue - c.cost), margin: rnd(pct(c.revenue - c.cost, c.revenue)) })).sort((a, b) => a.margin - b.margin);
+    const tl = below.reduce((n, r) => n + r.loss, 0);
+    return {
+      cards: [{ label: "Sold below cost", value: below.length, color: below.length ? T.red : T.green, sub: "receipt lines" }, { label: "Lost on those", value: fmtMoney(tl), color: tl ? T.red : T.green, sub: "" }, { label: "Lowest-margin category", value: cats[0] ? cats[0].cat : "—", color: T.amber, sub: cats[0] ? cats[0].margin + "%" : "" }],
+      tables: [
+        { title: "Lines sold below cost", cols: [{ h: "Date", k: "date" }, { h: "Receipt", k: "receipt" }, { h: "Item", k: "item" }, { h: "Qty", k: "qty", t: "num" }, { h: "Sold at (each)", k: "price", t: "money" }, { h: "Cost (each)", k: "cost", t: "money" }, { h: "Loss", k: "loss", t: "money" }, { h: "Staff", k: "staff" }], rows: below, flag: () => true },
+        { title: "Margin by category (lowest first)", cols: [{ h: "Category", k: "cat" }, { h: "Qty", k: "qty", t: "num" }, { h: "Revenue", k: "revenue", t: "money" }, { h: "Cost", k: "cost", t: "money" }, { h: "Profit", k: "profit", t: "money" }, { h: "Margin", k: "margin", t: "pct" }], rows: cats },
+        { title: "Margin by item (lowest first)", cols: [{ h: "Item", k: "item" }, { h: "Category", k: "cat" }, { h: "Qty", k: "qty", t: "num" }, { h: "Avg sold at", k: "avgPrice", t: "money" }, { h: "Avg cost", k: "avgCost", t: "money" }, { h: "Profit", k: "profit", t: "money" }, { h: "Margin", k: "margin", t: "pct" }], rows: items, flag: r => r.margin < 0 },
+      ],
+      note: "Items with no recorded cost are excluded from 'below cost' (see Missing costs). Repairs/services are excluded."
+    };
+  };
+  // ── 12. Monthly P&L ──
+  R.pnl = () => {
+    const months = monthsBetween(from, to); const idx = new Map(months.map(m => [m, { m, revenue: 0, cogs: 0, rental: 0, exp: 0, cats: new Map() }]));
+    base.sl.forEach(x => { if (!inR(x.d)) return; const r = idx.get(x.d.slice(0, 7)); if (!r) return; r.revenue += x.rev; x.lines.forEach(l => { r.cogs += l.cost; }); });
+    (data.rental || []).forEach(e => { const d = String(e.date || e.createdAt || "").slice(0, 10); if (!inR(d) || e.voided) return; const r = idx.get(d.slice(0, 7)); if (r) r.rental += parseFloat(e.amount) || 0; });
+    const catSet = new Set();
+    (data.expenses || []).forEach(e => { const d = String(e.date || e.createdAt || "").slice(0, 10); if (!inR(d) || e.voided || e.category === "Inventory Purchase") return; const r = idx.get(d.slice(0, 7)); if (!r) return; const c = e.category || "Uncategorised"; const a = parseFloat(e.amount) || 0; r.exp += a; r.cats.set(c, (r.cats.get(c) || 0) + a); catSet.add(c); });
+    const rows = months.map(m => { const r = idx.get(m); const gp = r.revenue - r.cogs; return { month: monthLabel(m), revenue: rnd(r.revenue), cogs: rnd(r.cogs), gp: rnd(gp), rental: rnd(r.rental), exp: rnd(r.exp), net: rnd(gp + r.rental - r.exp) }; });
+    const sum = k => rnd(rows.reduce((n, r) => n + r[k], 0));
+    const cats = [...catSet].sort();
+    const mcols = [{ h: "Expense", k: "cat" }, ...months.map(m => ({ h: monthLabel(m), k: "m_" + m, t: "money" })), { h: "Total", k: "total", t: "money" }];
+    const mrows = cats.map(c => { const row = { cat: c }; let t = 0; months.forEach(m => { const v = idx.get(m).cats.get(c) || 0; row["m_" + m] = rnd(v); t += v; }); row.total = rnd(t); return row; }).sort((a, b) => b.total - a.total);
+    const foot = { cat: "TOTAL" }; months.forEach(m => foot["m_" + m] = rnd(idx.get(m).exp)); foot.total = sum("exp");
+    return {
+      cards: [{ label: "Revenue", value: fmtMoney(sum("revenue")), color: T.green, sub: `${from} → ${to}` }, { label: "Gross profit", value: fmtMoney(sum("gp")), color: T.blue, sub: "Revenue − cost of items sold" }, { label: "Expenses", value: fmtMoney(sum("exp")), color: T.red, sub: "incl. repair parts" }, { label: "Net profit", value: fmtMoney(sum("net")), color: sum("net") >= 0 ? T.green : T.red, sub: "Gross + rental − expenses" }],
+      tables: [{ title: "Month by month", cols: [{ h: "Month", k: "month" }, { h: "Revenue", k: "revenue", t: "money" }, { h: "Cost of items sold", k: "cogs", t: "money" }, { h: "Gross profit", k: "gp", t: "money" }, { h: "Rental income", k: "rental", t: "money" }, { h: "Expenses", k: "exp", t: "money" }, { h: "Net profit", k: "net", t: "money" }], rows, foot: { month: "TOTAL", revenue: sum("revenue"), cogs: sum("cogs"), gp: sum("gp"), rental: sum("rental"), exp: sum("exp"), net: sum("net") } }, { title: "Expenses by category, by month", cols: mcols, rows: mrows, foot }],
+      note: "Same rules as the Dashboard: inventory purchases are not an expense (cost hits when an item is sold); voided receipts and voided expenses are left out; repair parts show as an expense."
+    };
+  };
+  // ── 13. Spend by supplier ──
+  R.supplier = () => {
+    const rin = recvs.filter(r => inR(r.date) && qOk(r.supplier, r.productName));
+    const m = new Map(), mi = new Map();
+    rin.forEach(r => {
+      const a = m.get(r.supplier) || { supplier: r.supplier, receives: new Set(), units: 0, total: 0 }; a.receives.add(r.poId || r.date + r.createdAt); a.units += r.qty; a.total += r.total; m.set(r.supplier, a);
+      const k = r.supplier + "||" + (r.productName || ""); const b = mi.get(k) || { supplier: r.supplier, item: r.productName || "", units: 0, total: 0, min: Infinity, max: 0 }; b.units += r.qty; b.total += r.total; if (r.landed > 0) { b.min = Math.min(b.min, r.landed); b.max = Math.max(b.max, r.landed); } mi.set(k, b);
+    });
+    const rows = [...m.values()].map(a => ({ supplier: a.supplier, orders: a.receives.size, units: a.units, total: rnd(a.total), avg: rnd(a.units ? a.total / a.units : 0) })).sort((a, b) => b.total - a.total);
+    const items = [...mi.values()].map(b => ({ supplier: b.supplier, item: b.item, units: b.units, total: rnd(b.total), avg: rnd(b.units ? b.total / b.units : 0), min: b.min === Infinity ? "" : rnd(b.min), max: rnd(b.max) })).sort((a, b) => a.supplier.localeCompare(b.supplier) || b.total - a.total);
+    const lm = new Map();
+    (data.ledger || []).forEach(e => { const d = String(e.date || e.createdAt || "").slice(0, 10); if (!inR(d) || e.voided) return; if (!PURCHASE_LEDGER_CATEGORIES.includes(e.category)) return; const sp = (e.supplier || "").trim() || "(no supplier)"; if (!qOk(sp)) return; lm.set(sp, (lm.get(sp) || 0) + (parseFloat(e.amount) || 0)); });
+    const lrows = [...lm.entries()].map(([supplier, amount]) => ({ supplier, amount: rnd(amount) })).sort((a, b) => b.amount - a.amount);
+    const tot = rows.reduce((n, r) => n + r.total, 0);
+    return {
+      cards: [{ label: "Received from suppliers", value: fmtMoney(tot), color: T.blue, sub: `${from} → ${to}` }, { label: "Suppliers", value: rows.length, color: T.text, sub: `${rows.reduce((n, r) => n + r.units, 0)} units` }, { label: "Top supplier", value: rows[0] ? rows[0].supplier : "—", color: T.green, sub: rows[0] ? fmtMoney(rows[0].total) : "" }],
+      tables: [
+        { title: "Stock received, by supplier", cols: [{ h: "Supplier", k: "supplier" }, { h: "Orders", k: "orders", t: "num" }, { h: "Units", k: "units", t: "num" }, { h: "Total cost", k: "total", t: "money" }, { h: "Avg cost / unit", k: "avg", t: "money" }], rows, foot: { supplier: "TOTAL", total: rnd(tot) } },
+        { title: "Purchases ledger, by supplier (net of returns)", cols: [{ h: "Supplier", k: "supplier" }, { h: "Net purchases", k: "amount", t: "money" }], rows: lrows },
+        { title: "Items bought from each supplier", cols: [{ h: "Supplier", k: "supplier" }, { h: "Item", k: "item" }, { h: "Units", k: "units", t: "num" }, { h: "Total cost", k: "total", t: "money" }, { h: "Avg cost", k: "avg", t: "money" }, { h: "Lowest", k: "min", t: "money" }, { h: "Highest", k: "max", t: "money" }], rows: items },
+      ],
+      note: "Costs are landed JMD (shipping/tax and exchange rate included where the purchase order had them). 'Stock received' is when goods were booked in; the purchases ledger is when the purchase was recorded."
+    };
+  };
+  // ── 14. Price history per item ──
+  R.pricehist = () => {
+    const m = new Map();
+    recvs.filter(r => r.qty > 0 && r.landed > 0 && qOk(r.productName, r.supplier)).forEach(r => { const k = r.productId || r.productName; const a = m.get(k) || { item: r.productName, list: [] }; a.list.push(r); m.set(k, a); });
+    const rows = [], detail = [];
+    m.forEach(a => {
+      a.list.sort((x, y) => x.date < y.date ? -1 : 1); const last = a.list[a.list.length - 1]; const qty = a.list.reduce((n, r) => n + r.qty, 0), tot = a.list.reduce((n, r) => n + r.total, 0); const avg = qty ? tot / qty : 0;
+      rows.push({ item: a.item, buys: a.list.length, last: last.landed, lastDate: last.date, lastSupplier: last.supplier, avg: rnd(avg), min: Math.min(...a.list.map(r => r.landed)), max: Math.max(...a.list.map(r => r.landed)), chg: rnd(pct(last.landed - avg, avg)) });
+      a.list.slice().reverse().forEach(r => detail.push({ item: a.item, date: r.date, supplier: r.supplier, qty: r.qty, cost: r.landed }));
+    });
+    rows.sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg));
+    return {
+      cards: [{ label: "Items with purchase history", value: rows.length, color: T.blue, sub: "" }, { label: "Last paid above average", value: rows.filter(r => r.chg > 0.5).length, color: T.amber, sub: "items" }, { label: "Last paid below average", value: rows.filter(r => r.chg < -0.5).length, color: T.green, sub: "items" }],
+      tables: [{ title: "Last paid vs average (biggest change first)", cols: [{ h: "Item", k: "item" }, { h: "Times bought", k: "buys", t: "num" }, { h: "Last paid", k: "last", t: "money" }, { h: "Last date", k: "lastDate" }, { h: "Last supplier", k: "lastSupplier" }, { h: "Average paid", k: "avg", t: "money" }, { h: "Lowest", k: "min", t: "money" }, { h: "Highest", k: "max", t: "money" }, { h: "Last vs avg", k: "chg", t: "pct" }], rows, flag: r => r.chg > 5 }, { title: "Every purchase (newest first)", cols: [{ h: "Item", k: "item" }, { h: "Date", k: "date" }, { h: "Supplier", k: "supplier" }, { h: "Qty", k: "qty", t: "num" }, { h: "Cost each", k: "cost", t: "money" }], rows: detail.slice(0, 500) }],
+      note: "Covers all stock received through Receive Stock (all dates — the date range above isn't used). Red = last price paid is more than 5% above your average. Detail list shows the latest 500 purchases in the screen view and Excel."
+    };
+  };
+  // ── 15. Repair profit ──
+  R.repprofit = () => {
+    const issueName = x => typeof x === "string" ? x : (x && (x.label || x.name)) || "";
+    const done = [], allTk = (data.tickets || []).filter(t => t.status !== "cancelled" && inR(String(t.createdAt || "").slice(0, 10)));
+    allTk.forEach(t => { if (t.status === "ready" || t.status === "collected") done.push(t); });
+    const val = t => parseFloat(t.finalCost) || parseFloat(t.estimatedCost) || 0, parts = t => parseFloat(t.partsCostTotal) || (t.partsUsed || []).reduce((n, p) => n + (parseFloat(p.cost) || 0) * (p.qty || 1), 0);
+    const grp = (keysFn) => { const m = new Map(); done.forEach(t => { const keys = keysFn(t); keys.forEach(k => { if (!qOk(k)) return; const r = m.get(k) || { key: k, jobs: 0, revenue: 0, parts: 0 }; r.jobs++; r.revenue += val(t) / keys.length; r.parts += parts(t) / keys.length; m.set(k, r); }); }); return [...m.values()].map(r => ({ ...r, revenue: rnd(r.revenue), parts: rnd(r.parts), profit: rnd(r.revenue - r.parts), margin: rnd(pct(r.revenue - r.parts, r.revenue)) })).sort((a, b) => b.profit - a.profit); };
+    const cols = h => [{ h, k: "key" }, { h: "Jobs", k: "jobs", t: "num" }, { h: "Charged", k: "revenue", t: "money" }, { h: "Parts cost", k: "parts", t: "money" }, { h: "Profit", k: "profit", t: "money" }, { h: "Margin", k: "margin", t: "pct" }];
+    const dev = grp(t => [((t.deviceBrand || "") + " " + (t.deviceModel || "")).trim() || "Unknown device"]);
+    const iss = grp(t => { const a = (t.selectedIssues || []).map(issueName).filter(Boolean); return a.length ? a : [(t.faultDescription || "").trim().slice(0, 40) || "Unspecified"]; });
+    const tech = grp(t => [t.assignedTo || "(unassigned)"]);
+    const pm = new Map(); allTk.forEach(t => (t.partsUsed || []).forEach(p => { if (!qOk(p.name)) return; const r = pm.get(p.name) || { part: p.name, qty: 0, cost: 0, tickets: new Set() }; r.qty += p.qty || 1; r.cost += (parseFloat(p.cost) || 0) * (p.qty || 1); r.tickets.add(t.id); pm.set(p.name, r); }));
+    const prow = [...pm.values()].map(r => ({ part: r.part, qty: r.qty, cost: rnd(r.cost), tickets: r.tickets.size })).sort((a, b) => b.cost - a.cost);
+    const rev = done.reduce((n, t) => n + val(t), 0), pc = done.reduce((n, t) => n + parts(t), 0);
+    return {
+      cards: [{ label: "Completed repairs", value: done.length, color: T.blue, sub: `${allTk.length} tickets opened in range` }, { label: "Charged", value: fmtMoney(rev), color: T.green, sub: "" }, { label: "Parts cost", value: fmtMoney(pc), color: T.red, sub: "" }, { label: "Repair profit", value: fmtMoney(rev - pc), color: (rev - pc) >= 0 ? T.green : T.red, sub: `${rnd(pct(rev - pc, rev))}% margin` }],
+      tables: [{ title: "By device", cols: cols("Device"), rows: dev }, { title: "By issue", cols: cols("Issue"), rows: iss }, { title: "By technician", cols: cols("Technician"), rows: tech }, { title: "Parts used (all non-cancelled tickets opened in range)", cols: [{ h: "Part", k: "part" }, { h: "Qty", k: "qty", t: "num" }, { h: "Cost", k: "cost", t: "money" }, { h: "Tickets", k: "tickets", t: "num" }], rows: prow }],
+      note: "Counts tickets opened in the date range that are Ready or Collected. 'Charged' is the final cost (or the estimate if no final cost was set). Tickets with several issues split their amounts evenly across the issues."
+    };
+  };
+  // ── 16. Open ticket aging ──
+  R.aging = () => {
+    const rows = (data.tickets || []).filter(t => t.status !== "collected" && t.status !== "cancelled" && qOk(t.id, t.customerName, t.deviceModel, t.deviceBrand)).map(t => { const d = String(t.createdAt || "").slice(0, 10); const days = d ? dayDiff(d, todayStr()) : 0; const st = (STATUSES.find(s => s.id === t.status) || {}).label || t.status; return { id: t.id, customer: t.customerName || "", device: ((t.deviceBrand || "") + " " + (t.deviceModel || "")).trim(), status: st, tech: t.assignedTo || "", created: d, days, est: rnd(parseFloat(t.finalCost) || parseFloat(t.estimatedCost) || 0), parts: rnd(parseFloat(t.partsCostTotal) || 0) }; }).sort((a, b) => b.days - a.days);
+    const b = (lo, hi) => rows.filter(r => r.days >= lo && r.days < hi).length;
+    return {
+      cards: [{ label: "Open tickets", value: rows.length, color: T.blue, sub: "" }, { label: "Over 7 days", value: rows.filter(r => r.days >= 7).length, color: T.amber, sub: "" }, { label: "Over 14 days", value: rows.filter(r => r.days >= 14).length, color: T.red, sub: "" }, { label: "Ready, not collected", value: rows.filter(r => r.status === "Ready").length, color: T.text, sub: "" }],
+      tables: [{ title: "Open tickets, oldest first", cols: [{ h: "Ticket", k: "id" }, { h: "Customer", k: "customer" }, { h: "Device", k: "device" }, { h: "Status", k: "status" }, { h: "Technician", k: "tech" }, { h: "Opened", k: "created" }, { h: "Days open", k: "days", t: "num" }, { h: "Quote / final", k: "est", t: "money" }, { h: "Parts logged", k: "parts", t: "money" }], rows, flag: r => r.days >= 14 }, { title: "Age buckets", cols: [{ h: "Age", k: "b" }, { h: "Tickets", k: "n", t: "num" }], rows: [{ b: "0–2 days", n: b(0, 3) }, { b: "3–6 days", n: b(3, 7) }, { b: "7–13 days", n: b(7, 14) }, { b: "14+ days", n: rows.filter(r => r.days >= 14).length }] }],
+      note: "Everything not yet Collected or Cancelled. Red = open 14 days or more."
+    };
+  };
+  // ── 17. Debts & store credits ──
+  R.debts = () => {
+    const debts = (data.debts || []).filter(d => (parseFloat(d.balance) || 0) > 0 && qOk(d.name, d.category)).map(d => ({ name: d.name || "", type: d.type || "", category: d.category || "", balance: rnd(d.balance), apr: rnd(d.apr), min: rnd(d.minPayment), due: d.nextPaymentDate || "" })).sort((a, b) => b.balance - a.balance);
+    const now = new Date().toISOString();
+    const cr = (data.credits || []).filter(c => !c.used && !c.voided && (parseFloat(c.amount) || 0) > 0 && qOk(c.customerName, c.customerPhone)).map(c => ({ customer: c.customerName || "", phone: c.customerPhone || "", amount: rnd(c.amount), issued: String(c.issuedAt || "").slice(0, 10), expires: String(c.expiresAt || "").slice(0, 10), expired: c.expiresAt && c.expiresAt < now ? "EXPIRED" : "" })).sort((a, b) => a.expires < b.expires ? -1 : 1);
+    const td = debts.reduce((n, r) => n + r.balance, 0), tc = cr.reduce((n, r) => n + r.amount, 0);
+    return {
+      cards: [{ label: "Debts you owe", value: fmtMoney(td), color: T.red, sub: `${debts.length} accounts` }, { label: "Store credits owed", value: fmtMoney(tc), color: T.amber, sub: `${cr.length} credits` }, { label: "Min. payments / month", value: fmtMoney(debts.reduce((n, r) => n + r.min, 0)), color: T.text, sub: "" }],
+      tables: [{ title: "Debts with a balance", cols: [{ h: "Debt", k: "name" }, { h: "Type", k: "type" }, { h: "Category", k: "category" }, { h: "Balance", k: "balance", t: "money" }, { h: "APR %", k: "apr", t: "num" }, { h: "Min payment", k: "min", t: "money" }, { h: "Next due", k: "due" }], rows: debts, foot: { name: "TOTAL", balance: rnd(td) } }, { title: "Store credits not yet used", cols: [{ h: "Customer", k: "customer" }, { h: "Phone", k: "phone" }, { h: "Amount", k: "amount", t: "money" }, { h: "Issued", k: "issued" }, { h: "Expires", k: "expires" }, { h: "", k: "expired" }], rows: cr, foot: { customer: "TOTAL", amount: rnd(tc) }, flag: r => r.expired }],
+      note: "Debts come from the Debts tab. Store credits are what you owe customers (refunds/exchanges kept as credit)."
+    };
+  };
+  // ── 18. EOD vs sales vs deposits ──
+  R.variance = () => {
+    const days = new Map(); const get = d => { let r = days.get(d); if (!r) { r = { date: d, sys: 0, sysCash: 0, eod: null, eodCash: null, dep: 0 }; days.set(d, r); } return r; };
+    base.sl.forEach(x => { if (!inR(x.d)) return; const r = get(x.d); r.sys += x.rev; const sign = x.s.isReturn ? -1 : 1; r.sysCash += sign * Math.max(0, Math.abs(parseFloat(x.s.cash) || 0) - (parseFloat(x.s.change) || 0)); });
+    (data.eod || []).forEach(e => { const d = String(e.date || e.createdAt || "").slice(0, 10); if (!inR(d) || e.voided) return; const r = get(d); r.eod = (r.eod || 0) + (parseFloat(e.totalRevenue) || 0); r.eodCash = (r.eodCash || 0) + (parseFloat(e.cash_sales) || 0); });
+    (data.deposits || []).forEach(e => { const d = String(e.date || e.createdAt || "").slice(0, 10); if (!inR(d) || e.voided) return; get(d).dep += parseFloat(e.amount) || 0; });
+    const rows = [...days.values()].sort((a, b) => a.date < b.date ? -1 : 1).map(r => ({ date: r.date, sys: rnd(r.sys), eod: r.eod == null ? "" : rnd(r.eod), diff: r.eod == null ? "" : rnd(r.eod - r.sys), sysCash: rnd(r.sysCash), eodCash: r.eodCash == null ? "" : rnd(r.eodCash), cdiff: r.eodCash == null ? "" : rnd(r.eodCash - r.sysCash), dep: rnd(r.dep), note: r.eod == null && r.sys !== 0 ? "No EOD submitted" : (r.eod != null && Math.abs(r.eod - r.sys) > 1 ? "Check" : "") }));
+    const noEod = rows.filter(r => r.note === "No EOD submitted").length, chk = rows.filter(r => r.note === "Check").length;
+    const ts = rows.reduce((n, r) => n + r.sys, 0), te = rows.reduce((n, r) => n + (parseFloat(r.eod) || 0), 0), td = rows.reduce((n, r) => n + r.dep, 0);
+    return {
+      cards: [{ label: "System sales", value: fmtMoney(ts), color: T.green, sub: `${from} → ${to}` }, { label: "EOD reported", value: fmtMoney(te), color: T.blue, sub: "" }, { label: "Bank deposits", value: fmtMoney(td), color: T.text, sub: "" }, { label: "Days to check", value: noEod + chk, color: (noEod + chk) ? T.amber : T.green, sub: `${noEod} without EOD` }],
+      tables: [{ title: "Day by day", cols: [{ h: "Date", k: "date" }, { h: "System sales", k: "sys", t: "money" }, { h: "EOD total", k: "eod", t: "money" }, { h: "Difference", k: "diff", t: "money" }, { h: "System cash", k: "sysCash", t: "money" }, { h: "EOD cash", k: "eodCash", t: "money" }, { h: "Cash diff", k: "cdiff", t: "money" }, { h: "Deposited", k: "dep", t: "money" }, { h: "Flag", k: "note" }], rows, flag: r => !!r.note }],
+      note: "System sales = receipts rung through the till that day. EOD total = what staff counted. Difference ≠ 0 means cash/cards didn't match the till — or payments (e.g. ticket deposits, debts) were handled outside the till. Deposits are bank deposits logged that day."
+    };
+  };
+  // ── 19. Customers ──
+  R.customers = () => {
+    const m = new Map(); let walk = 0, walkRev = 0;
+    base.sl.forEach(x => {
+      if (!inR(x.d) || x.s.isReturn && !x.s.customerName) return;
+      const ph = normalizePhone(x.s.customerPhone || ""); const nm = (x.s.customerName || "").trim();
+      const key = ph || nm.toLowerCase(); if (!key) { walk++; walkRev += x.rev; return; }
+      const r = m.get(key) || { name: nm, phone: x.s.customerPhone || "", visits: 0, spend: 0, items: 0, last: "", first: x.d };
+      r.visits++; r.spend += x.rev; r.items += x.lines.reduce((n, l) => n + l.qty, 0); if (x.d > r.last) r.last = x.d; if (x.d < r.first) r.first = x.d; if (nm && !r.name) r.name = nm; m.set(key, r);
+    });
+    const rows = [...m.values()].filter(r => qOk(r.name, r.phone)).map(r => ({ ...r, spend: rnd(r.spend), avg: rnd(r.visits ? r.spend / r.visits : 0), repeat: r.visits >= 2 ? "Repeat" : "" })).sort((a, b) => b.spend - a.spend);
+    const rep = rows.filter(r => r.visits >= 2);
+    return {
+      cards: [{ label: "Named customers", value: rows.length, color: T.blue, sub: `${from} → ${to}` }, { label: "Repeat customers", value: rep.length, color: T.green, sub: "2+ visits" }, { label: "Walk-ins (no name/phone)", value: walk, color: T.muted, sub: fmtMoney(walkRev) }],
+      tables: [{ title: "Customers by spend", cols: [{ h: "Customer", k: "name" }, { h: "Phone", k: "phone" }, { h: "Visits", k: "visits", t: "num" }, { h: "Spent", k: "spend", t: "money" }, { h: "Avg / visit", k: "avg", t: "money" }, { h: "Items", k: "items", t: "num" }, { h: "First visit", k: "first" }, { h: "Last visit", k: "last" }, { h: "", k: "repeat" }], rows: rows.slice(0, 200) }, { title: "Repeat customers (most visits first)", cols: [{ h: "Customer", k: "name" }, { h: "Phone", k: "phone" }, { h: "Visits", k: "visits", t: "num" }, { h: "Spent", k: "spend", t: "money" }, { h: "Last visit", k: "last" }], rows: rep.slice().sort((a, b) => b.visits - a.visits).slice(0, 100) }],
+      note: "Customers are matched by phone number (or name when no phone). Returns reduce a customer's spend. Showing the top 200 in the screen view."
+    };
+  };
+
+  // ── Render ──
+  if (loadErr) return E("div", { style: { padding: 30, color: T.red } }, "Couldn't load report data: " + loadErr);
+  if (!data || !base) return E("div", { style: { padding: 30, textAlign: "center", color: T.muted } }, "Loading reports…");
+
+  const needsDates = REPORT_NEEDS_DATES.has(rep);
+  const label = (REPORT_GROUPS.flatMap(g => g.items).find(i => i[0] === rep) || [rep, rep])[1];
+  let out = null, buildErr = "";
+  if (rep !== "period") { try { out = R[rep](); } catch (e) { console.error("Report error:", rep, e); buildErr = String(e && e.message || e); } }
+
+  const fmtCell = (c, v) => {
+    if (v === "" || v == null) return "";
+    if (c.t === "money") return typeof v === "number" ? fmtMoney(v) : v;
+    if (c.t === "pct") return typeof v === "number" ? v.toFixed(1) + "%" : v;
+    if (c.t === "num") return typeof v === "number" ? (Math.round(v * 100) / 100).toLocaleString() : v;
+    return String(v);
+  };
+  const exportFile = () => {
+    try {
+      const wb = XLSX.utils.book_new(); const used = new Set();
+      (out.tables || []).forEach((t, i) => {
+        const aoa = [t.cols.map(c => c.h), ...t.rows.map(r => t.cols.map(c => { const v = r[c.k]; return v == null ? "" : v; }))];
+        if (t.foot) aoa.push(t.cols.map(c => t.foot[c.k] == null ? "" : t.foot[c.k]));
+        let nm = (t.title || "Sheet " + (i + 1)).replace(/[\\/?*\[\]:]/g, " ").slice(0, 28).trim() || "Sheet"; let n = nm, k = 2; while (used.has(n.toLowerCase())) n = nm.slice(0, 26) + " " + k++; used.add(n.toLowerCase());
+        const ws = XLSX.utils.aoa_to_sheet(aoa); ws["!cols"] = t.cols.map((c, ci) => ({ wch: Math.min(40, Math.max(c.h.length + 2, ...t.rows.slice(0, 50).map(r => String(r[c.k] == null ? "" : r[c.k]).length + 2))) }));
+        XLSX.utils.book_append_sheet(wb, ws, n);
+      });
+      XLSX.writeFile(wb, `TPP_${label.replace(/[^A-Za-z0-9]+/g, "_")}_${todayStr()}.xlsx`);
+    } catch (e) { console.error("Report export:", e); alert("Couldn't create the file: " + (e && e.message ? e.message : e)); }
+  };
+  const renderTable = (t, ti) => E(Card, { key: ti, style: { padding: 0, marginBottom: 14 } },
+    E("div", { style: { padding: "14px 16px 6px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } }, E(ST, null, t.title), E("span", { style: { fontSize: 11, color: T.muted } }, t.rows.length + " row" + (t.rows.length === 1 ? "" : "s"))),
+    E("div", { style: { overflowX: "auto", maxHeight: 520, overflowY: "auto" } },
+      E("table", { style: { width: "100%", borderCollapse: "collapse" } },
+        E("thead", null, E("tr", null, t.cols.map((c, ci) => E("th", { key: ci, style: { ...th, textAlign: c.t ? "right" : "left", position: "sticky", top: 0, background: "#fff" } }, c.h)))),
+        E("tbody", null,
+          t.rows.slice(0, 600).map((r, ri) => E("tr", { key: ri, style: t.flag && t.flag(r) ? { background: "#FEF2F2" } : null }, t.cols.map((c, ci) => E("td", { key: ci, style: { ...td, textAlign: c.t ? "right" : "left", whiteSpace: c.t ? "nowrap" : "normal", fontWeight: ci === 0 ? 600 : 400, color: c.t === "money" && typeof r[c.k] === "number" && r[c.k] < 0 ? T.red : undefined } }, fmtCell(c, r[c.k]))))),
+          t.rows.length === 0 && E("tr", null, E("td", { colSpan: t.cols.length, style: { ...td, textAlign: "center", color: T.muted } }, "Nothing to show."))),
+        t.foot && E("tfoot", null, E("tr", null, t.cols.map((c, ci) => E("td", { key: ci, style: { ...td, fontWeight: 800, textAlign: c.t ? "right" : "left", borderTop: `2px solid ${T.border}` } }, fmtCell(c, t.foot[c.k]))))))),
+    t.rows.length > 600 && E("div", { style: { padding: 10, fontSize: 11, color: T.muted, textAlign: "center" } }, "Showing the first 600 rows — the Excel export has all of them."));
+
+  const showSearch = !["period", "aging", "debts"].includes(rep) || rep === "aging" || rep === "debts";
+  return E("div", { style: { maxWidth: 1000 } },
+    E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 } },
+      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "📈 Reports"),
+      rep !== "period" && out && E(Btn, { variant: "green", onClick: exportFile, style: { fontSize: 12 } }, "📥 Export to Excel")),
+    E(Card, { style: { marginBottom: 14 } },
+      REPORT_GROUPS.map(g => E("div", { key: g.g, style: { display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 8 } },
+        E("span", { style: { fontSize: 11, fontWeight: 800, color: T.muted, width: 104, textTransform: "uppercase", letterSpacing: ".03em" } }, g.g),
+        g.items.map(([id, l]) => chip(l, rep === id, () => { setRep(id); setQ(""); }))))),
+    rep === "period"
+      ? E(SalesReport, null)
+      : E("div", null,
+          E("div", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 16, marginBottom: 10 } }, label),
+          (needsDates || rep === "slow" || showSearch) && E(Card, { style: { marginBottom: 14 } },
+            needsDates && E("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 } }, [["today", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["month", "This month"], ["lastmonth", "Last month"], ["3m", "Last 3 months"], ["year", "This year"]].map(([k, l]) => chip(l, false, () => setPreset(k)))),
+            E("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, alignItems: "end" } },
+              needsDates && E(Field, { label: "From" }, E(Input, { type: "date", value: from, max: to, onChange: e => setFrom(e.target.value || from) })),
+              needsDates && E(Field, { label: "To" }, E(Input, { type: "date", value: to, min: from, max: today, onChange: e => setTo(e.target.value || to) })),
+              rep === "slow" && E(Field, { label: "Not sold in (days)" }, E(Input, { type: "number", min: 1, value: slowDays, onChange: e => setSlowDays(Math.max(1, parseInt(e.target.value) || 1)) })),
+              E(Field, { label: "Search / filter" }, E(Input, { placeholder: "🔍 Type to filter…", value: q, onChange: e => setQ(e.target.value) })))),
+          buildErr && E(Card, null, E("div", { style: { color: T.red, fontSize: 13 } }, "This report hit a problem: " + buildErr)),
+          out && out.cards && E("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, marginBottom: 14 } }, out.cards.map((c, i) => E(StatCard, { key: i, label: c.label, value: c.value, color: c.color, sub: c.sub }))),
+          out && out.extra,
+          out && (out.tables || []).map(renderTable),
+          out && out.note && E("div", { style: { fontSize: 11, color: T.muted, lineHeight: 1.5, marginTop: 4 } }, out.note)));
 }
 
 function EodHistory() {
@@ -13925,7 +14467,7 @@ function CatalogSubTab({ catalog, saveCatalogFn, onSelectPhone }) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [expandedProduct, setExpandedProduct] = useState(null);
-  const emptyForm = () => ({ name:"", labelName:"", category:"Like New Samsung", price:"", cost:"", barcode:"", stock:"", variable_price:false });
+  const emptyForm = () => ({ name:"", labelName:"", category:"Like New Samsung", price:"", cost:"", barcode:"", stock:"", lowStock:"", variable_price:false });
   const [form, setFormS] = useState(emptyForm());
   const setF = (k,v) => setFormS(p=>({...p,[k]:v}));
   const [uploadingPhotoFor, setUploadingPhotoFor] = useState(null); // product id currently uploading
@@ -14104,6 +14646,7 @@ function CatalogSubTab({ catalog, saveCatalogFn, onSelectPhone }) {
     const product = editingProduct
       ? { ...editingProduct, ...form, sku:(form.barcode||"").trim()||editingProduct.sku||"", price:parseFloat(form.price)||0, cost:parseFloat(form.cost)||0, stock:isImei?(editingProduct.units||[]).filter(u=>u.status==="Available").length:parseInt(form.stock)||0, updatedAt:new Date().toISOString() }
       : { labelName:(form.labelName||"").trim(), ...makeCatalogProduct({ name:form.name, category:form.category, price:form.price, cost:form.cost, barcode:(form.barcode||"").trim() || nextProductCode(catalog), stock:isImei?0:form.stock, variable_price:form.variable_price }) };
+    { const ls = parseInt(form.lowStock); if (isNaN(ls) || ls < 0) delete product.lowStock; else product.lowStock = ls; }
     const updated = editingProduct ? catalog.map(p=>p.id===editingProduct.id?product:p) : [product,...catalog];
     await saveCatalogFn(updated);
     setFormS(emptyForm()); setShowAddForm(false); setEditingProduct(null);
@@ -14144,6 +14687,7 @@ function CatalogSubTab({ catalog, saveCatalogFn, onSelectPhone }) {
         E(Field,{label:"Price (JMD)"},E(Input,{type:"number",value:form.price,onChange:e=>setF("price",e.target.value),placeholder:"0"})),
         E(Field,{label:"Cost (JMD)"},E(Input,{type:"number",value:form.cost,onChange:e=>setF("cost",e.target.value),placeholder:"0"})),
         !isImeiCategory(form.category)&&E(Field,{label:"Stock Qty"},E(Input,{type:"number",value:form.stock,onChange:e=>setF("stock",e.target.value),placeholder:"0"})),
+        E(Field,{label:"Low-stock level (reorder at)"},E(Input,{type:"number",min:0,value:form.lowStock==null?"":form.lowStock,onChange:e=>setF("lowStock",e.target.value),placeholder:"2 (default)"})),
         E(Field,{label:"Barcode"},E(Input,{value:form.barcode||"",onChange:e=>setF("barcode",e.target.value),placeholder:"Optional — auto-assigned if blank"})),
         E(Field,{label:"Label name (short, optional)"},E(Input,{value:form.labelName||"",onChange:e=>setF("labelName",e.target.value),placeholder:shortLabelName(form.name)||"Printed on labels instead of the full name"})),
         E(Field,{label:"Variable price?"},E("label",{style:{display:"flex",alignItems:"center",gap:6,fontSize:13,cursor:"pointer",marginTop:8}},E("input",{type:"checkbox",checked:!!form.variable_price,onChange:e=>setF("variable_price",e.target.checked)}),"Yes — price set at sale time"))
@@ -14224,10 +14768,12 @@ function CatalogSubTab({ catalog, saveCatalogFn, onSelectPhone }) {
                   E("div",{style:{flex:1,minWidth:0}},
                     E("div",{style:{fontWeight:600,fontSize:13,display:"flex",alignItems:"center",gap:8}},
                       product.name,
-                      isImei&&E("span",{style:{fontSize:10,color:T.muted}},"▸")
+                      isImei&&E("span",{style:{fontSize:10,color:T.muted}},"▸"),
+                      (()=>{ const lv=product.lowStock!=null&&!isNaN(product.lowStock)?product.lowStock:2; return avail<=lv?E("span",{style:{fontSize:10,fontWeight:700,color:avail<=0?T.red:T.amber,background:avail<=0?T.redLt:"#FEF3C7",borderRadius:99,padding:"1px 7px"}},avail<=0?"OUT":"LOW"):null; })()
                     ),
                     E("div",{style:{fontSize:11,color:T.muted,marginTop:2}},
                       `Stock: ${avail}`,
+                      product.lowStock!=null?` (reorder at ${product.lowStock})`:"",
                       product.barcode?` · ${product.barcode}`:"",
                       product.variable_price?" · Variable":"",
                       (parseFloat(product.cost)>0)?` · Cost ${fmtMoney(product.cost)}`:""
@@ -14253,7 +14799,7 @@ function CatalogSubTab({ catalog, saveCatalogFn, onSelectPhone }) {
                     !isImei&&product.parentId&&E("button",{title:"Add another phone model to this case",onClick:e=>{e.stopPropagation();addModelTo(product);},style:{background:"#F3F4F6",color:T.text,border:"none",borderRadius:6,padding:"4px 8px",fontSize:11,fontWeight:700,cursor:"pointer"}},"➕"),
                     E("button",{onClick:e=>{e.stopPropagation();pickPhotoFor(product);},disabled:uploadingPhotoFor===product.id,style:{background:"#F3F4F6",color:T.text,border:"none",borderRadius:6,padding:"4px 8px",fontSize:11,fontWeight:700,cursor:"pointer"}},uploadingPhotoFor===product.id?"⏳":"📷"),
                     !isImei&&E("button",{title:"Move stock to another product",onClick:e=>{e.stopPropagation();setMv({product,qty:"",targetId:"",q:""});},style:{background:"#F3F4F6",color:T.text,border:"none",borderRadius:6,padding:"4px 8px",fontSize:11,fontWeight:700,cursor:"pointer"}},"↔️"),
-                    E("button",{onClick:e=>{e.stopPropagation();setEditingProduct(product);setFormS({name:product.name,labelName:product.labelName||"",category:product.category,price:String(product.price||""),cost:String(product.cost||""),barcode:product.barcode||"",stock:String(product.stock||""),variable_price:!!product.variable_price});setShowAddForm(true);},style:{background:T.blueLt,color:T.blue,border:"none",borderRadius:6,padding:"4px 8px",fontSize:11,fontWeight:700,cursor:"pointer"}},"✏️"),
+                    E("button",{onClick:e=>{e.stopPropagation();setEditingProduct(product);setFormS({name:product.name,labelName:product.labelName||"",category:product.category,price:String(product.price||""),cost:String(product.cost||""),barcode:product.barcode||"",stock:String(product.stock||""),lowStock:product.lowStock!=null?String(product.lowStock):"",variable_price:!!product.variable_price});setShowAddForm(true);},style:{background:T.blueLt,color:T.blue,border:"none",borderRadius:6,padding:"4px 8px",fontSize:11,fontWeight:700,cursor:"pointer"}},"✏️"),
                     E("button",{onClick:async e=>{e.stopPropagation();if(!confirm(`Remove "${product.name}"?`))return;await saveCatalogFn(catalog.filter(p=>p.id!==product.id));},style:{background:T.redLt,color:T.red,border:"none",borderRadius:6,padding:"4px 8px",fontSize:11,fontWeight:700,cursor:"pointer"}},"🗑️")
                   )
                 ),
