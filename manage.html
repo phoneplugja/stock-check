@@ -15029,7 +15029,60 @@ function SoldPhonesSubTab({ catalog, saveCatalogFn }) {
   const [sales, setSales] = useState(null);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState("");
+  const [swap, setSwap] = useState(null); // the sold-phone row being swapped
+  const [sw, setSw] = useState({ imei:"", cost:"", target:"", newName:"", newCat:"New in box", supplier:"", received:"", poId:"" });
+  const [pos, setPos] = useState([]);
+  useEffect(()=>{ loadArr("tpp-purchase-orders").then(p=>setPos((p||[]).filter(x=>x.status!=="Voided"))).catch(()=>{}); },[]);
+  // When a PO is picked, fill supplier and (if the IMEI is on one of its lines) the landed cost.
+  const poPick = (poId, imeiNow) => {
+    const po = pos.find(x=>x.id===poId); if (!po) { setSw(v=>({...v,poId:""})); return; }
+    const imei = String(imeiNow||"").trim();
+    const line = imei ? (po.lines||[]).find(l=>(l.imeis||[]).some(i=>String(i).trim()===imei)) : null;
+    setSw(v=>({ ...v, poId, supplier:po.supplier||v.supplier, ...(line && !(parseFloat(v.cost)>0) ? { cost:String(round2((parseFloat(line.unitCost)||0)*poLandedFactor(po))) } : {}) }));
+  };
   useEffect(()=>{ loadArr("tpp-sales").then(s=>setSales(s||[])).catch(()=>setSales([])); },[]);
+  const imeiProducts = catalog.filter(p=>isImeiCategory(p.category));
+  const openSwap = r => { setSw({ imei:"", cost:"", target:"", newName:"", newCat:"New in box", supplier:r.u.supplier||"", received:"", poId:r.u.poId||"" }); setSwap(r); };
+  // Put the RIGHT phone on an existing receipt: creates that unit (or reuses nothing — it must be new to the
+  // system), moves the receipt onto it (IMEI, cost, name) and returns the wrongly-sold unit to stock.
+  const doSwap = guardOnce("swapUnit", async () => {
+    const r = swap; if (!r) return;
+    const imei = String(sw.imei||"").trim(), cost = parseFloat(sw.cost);
+    if (!imei || /\s/.test(imei)) { alert("Enter the IMEI (no spaces)."); return; }
+    if (!/^\d{15}$/.test(imei) && !confirm(`That IMEI is ${imei.length} characters long (IMEIs are normally 15 digits).\n\nOK = use it anyway.\nCancel = go back and check it.`)) return;
+    if (!(cost > 0)) { alert("Enter what you paid for this phone (cost)."); return; }
+    if (!sw.target) { alert("Pick which product the right phone belongs to (or choose + New product)."); return; }
+    if (sw.target === "__new" && !sw.newName.trim()) { alert("Enter a name for the new product."); return; }
+    if (!confirm(`Swap the phone on receipt ${r.u.saleId}?\n\nNow on receipt: ${r.p.name} (IMEI ${r.u.imei||"—"})\nRight phone: IMEI ${imei}, cost ${fmtMoney(cost)}\n\nThe receipt keeps its number and date. The old unit goes back to Available.`)) return;
+    setBusy(r.u.id);
+    try {
+      const all = await loadSalesForWrite();
+      const sale = all.find(x=>x.id===r.u.saleId);
+      if (!sale) { alert("Couldn't find that receipt in Sales History, so nothing was changed."); return; }
+      if (sale.voided) { alert("That receipt is voided, so nothing was changed."); return; }
+      const fresh = await loadCatalog();
+      const dupe = fresh.find(x=>(x.units||[]).some(z=>z.id!==r.u.id && String(z.imei||"").trim()===imei && z.status!=="Returned to Supplier"));
+      if (dupe) { alert(`IMEI ${imei} is already in the system under "${dupe.name}". Use ✏️ IMEI / 🔀 Wrong product? on that unit instead.`); return; }
+      const isNew = sw.target === "__new";
+      const target = isNew ? makeCatalogProduct({ name:sw.newName.trim(), category:sw.newCat, price:r.u.sellPrice||0, cost, barcode:nextProductCode(fresh) }) : fresh.find(x=>x.id===sw.target);
+      if (!target) { alert("Couldn't find that product. Reload and try again."); return; }
+      const now = new Date().toISOString();
+      const swPO = sw.poId ? pos.find(x=>x.id===sw.poId) : null;
+      const newUnit = { id:`unit-${Date.now()}-${imei}`, imei, status:"Sold", cost, costBasis:"landed_jmd", costRaw:cost, costCurrency:swPO&&swPO.currency?swPO.currency:"JMD", sellPrice:r.u.sellPrice||0, receivedDate:sw.received||todayStr(), poId:swPO?swPO.id:"", poRef:swPO?(swPO.poRef||""):"", supplier:(sw.supplier||(swPO&&swPO.supplier)||"").trim(), saleId:sale.id, soldAt:r.u.soldAt, soldBy:r.u.soldBy, history:[{ status:"Sold", ts:now, note:`Added via Swap unit — replaces IMEI ${r.u.imei||"(unit)"} on receipt ${sale.id}` }] };
+      const items = (sale.items||[]).map(it => (it.type==="catalog_phone" && it.id===r.u.id) ? { ...it, id:newUnit.id, imei, name:target.name, raw:{ product:{ id:target.id, name:target.name, category:target.category, cost }, unit:{ id:newUnit.id, imei, cost, sellPrice:newUnit.sellPrice } } } : it);
+      const updatedSales = all.map(x=>x.id===sale.id ? { ...x, items, unitSwaps:[...(x.unitSwaps||[]), { at:now, fromImei:r.u.imei||"", fromUnitId:r.u.id, toImei:imei, cost }] } : x);
+      if (!(await save("tpp-sales", updatedSales))) { alert("⚠️ The receipt could NOT be saved. Nothing was changed."); return; }
+      let next = fresh.map(x => {
+        if (x.id === r.p.id) x = { ...x, units:(x.units||[]).map(z=>z.id!==r.u.id?z:{ ...z, status:"Available", saleId:undefined, soldAt:undefined, soldBy:undefined, history:[...(z.history||[]), { status:"Available", ts:now, note:`Swapped off receipt ${sale.id} — the right phone was ${imei}` }] }) };
+        if (!isNew && x.id === target.id) x = { ...x, units:[...(x.units||[]), newUnit] };
+        return x.units ? { ...x, stock:x.units.filter(z=>z.status==="Available").length } : x;
+      });
+      if (isNew) next = [{ ...target, units:[newUnit], stock:0 }, ...next];
+      await saveCatalogFn(next);
+      setSales(updatedSales); setSwap(null);
+      alert(`✅ Receipt ${sale.id} now shows IMEI ${imei} (${target.name}), cost ${fmtMoney(cost)}. The old unit is back in stock.`);
+    } finally { setBusy(""); }
+  });
   const saleById = {}; (sales||[]).forEach(s=>{ saleById[s.id]=s; });
   const rows = [];
   catalog.forEach(p=>{ if(!isImeiCategory(p.category)) return; (p.units||[]).forEach((u,ui)=>{ if(u.status==="Sold") rows.push({p,u,ui,sale:saleById[u.saleId]}); }); });
@@ -15066,6 +15119,30 @@ function SoldPhonesSubTab({ catalog, saveCatalogFn }) {
     } finally { setBusy(""); }
   };
   return E("div",null,
+    swap && E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
+      E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:520,width:"100%",maxHeight:"90vh",overflowY:"auto"}},
+        E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}},
+          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18}},"🔁 Swap unit on receipt"),
+          E("button",{onClick:()=>setSwap(null),style:{background:"none",border:"none",fontSize:20,cursor:"pointer"}},"✕")),
+        E("div",{style:{fontSize:12,color:T.muted,marginBottom:12,lineHeight:1.5}},`Receipt ${swap.u.saleId} currently shows ${swap.p.name}, IMEI ${swap.u.imei||"—"}. Enter the phone that was really sold. The receipt keeps its number, date and price; its IMEI, name and cost change, and the unit shown now goes back to Available.`),
+        E(Field,{label:"Right phone's IMEI",required:true},E(Input,{value:sw.imei,inputMode:"numeric",onChange:e=>{ const val=e.target.value.replace(/\s/g,""); setSw(v=>({...v,imei:val})); if(sw.poId) poPick(sw.poId,val); },placeholder:"15-digit IMEI"})),
+        E(Field,{label:"What you paid for it (JMD)",required:true},E(Input,{type:"number",value:sw.cost,onChange:e=>setSw(v=>({...v,cost:e.target.value})),placeholder:"0"})),
+        E(Field,{label:"Which product is it?",required:true},E(Sel,{value:sw.target,onChange:e=>setSw(v=>({...v,target:e.target.value}))},
+          E("option",{value:""},"Select…"),
+          E("option",{value:"__new"},"+ New product (e.g. the New in box version)"),
+          imeiProducts.map(x=>E("option",{key:x.id,value:x.id},`${x.name} (${x.category})`)))),
+        sw.target==="__new" && E("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},
+          E(Field,{label:"Product name",required:true},E(Input,{value:sw.newName,onChange:e=>setSw(v=>({...v,newName:e.target.value})),placeholder:"e.g. Samsung F07 64GB"})),
+          E(Field,{label:"Category"},E(Sel,{value:sw.newCat,onChange:e=>setSw(v=>({...v,newCat:e.target.value}))},IMEI_CATEGORIES.map(c=>E("option",{key:c,value:c},c))))),
+        E("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},
+          E(Field,{label:"Attribute to PO (so it isn't counted again)"},E(Sel,{value:sw.poId,onChange:e=>poPick(e.target.value,sw.imei)},
+            E("option",{value:""},"No PO"),
+            pos.slice().sort((a,b)=>String(b.date||b.createdAt||"").localeCompare(String(a.date||a.createdAt||""))).slice(0,60).map(x=>E("option",{key:x.id,value:x.id},`${x.poRef||x.id}${x.supplier?" — "+x.supplier:""}${x.date?" · "+x.date:""}`)))),
+          E(Field,{label:"Supplier (optional)"},E(Input,{value:sw.supplier,onChange:e=>setSw(v=>({...v,supplier:e.target.value}))})),
+          E(Field,{label:"Date received (optional)"},E(Input,{type:"date",value:sw.received,onChange:e=>setSw(v=>({...v,received:e.target.value}))}))),
+        E("div",{style:{display:"flex",gap:8,marginTop:8}},
+          E(Btn,{variant:"green",onClick:doSwap,disabled:busy===swap.u.id},"Swap unit"),
+          E(Btn,{variant:"ghost",onClick:()=>setSwap(null)},"Cancel")))),
     E("div",{style:{fontSize:12,color:T.muted,marginBottom:10}},"Sold phones are hidden from the POS so they can't be sold twice. Find one here to put it back in stock (or another status), and void its receipt if the sale didn't happen."),
     E(Input,{placeholder:"🔍 Search IMEI, phone name, receipt ID or customer…",value:q,onChange:e=>setQ(e.target.value),style:{marginBottom:12}}),
     sales===null?E("div",{style:{color:T.muted,padding:20}},"Loading…")
@@ -15081,6 +15158,7 @@ function SoldPhonesSubTab({ catalog, saveCatalogFn }) {
             s?` · ${s.customerName||"Walk-in"} · ${fmtMoney(s.total||0)}${s.voided?" · VOIDED":""}`:(r.u.saleId?" · receipt not found in Sales History":"")),
           E("div",{style:{display:"flex",gap:8,flexWrap:"wrap",marginTop:8,alignItems:"center"}},
             E(Btn,{style:{fontSize:11,padding:"5px 10px"},disabled:busy===r.u.id,onClick:()=>setStatus(r,"Available",false)},"↩ Mark Available"),
+            s&&!s.voided&&E(Btn,{style:{fontSize:11,padding:"5px 10px",background:T.blueLt,color:T.blue},disabled:busy===r.u.id,onClick:()=>openSwap(r)},"🔁 Swap unit"),
             s&&!s.voided&&E(Btn,{variant:"danger",style:{fontSize:11,padding:"5px 10px"},disabled:busy===r.u.id,onClick:()=>setStatus(r,"Available",true)},"🚫 Void receipt & restore"),
             E(Sel,{value:"",disabled:busy===r.u.id,onChange:e=>{ if(e.target.value) setStatus(r,e.target.value,false); },style:{width:"auto",fontSize:11,padding:"4px 6px"}},
               E("option",{value:""},"Other status…"),
