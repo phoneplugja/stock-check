@@ -4170,7 +4170,7 @@ Return ONLY the JSON array, no explanation, no markdown.` });
         method:"POST",
         headers:{ "Content-Type":"application/json", "x-api-key":apiKey, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
         body: JSON.stringify({
-          model:"claude-sonnet-4-5",
+          model:"claude-sonnet-5-5",
           max_tokens:16000,
           messages:[{ role:"user", content: contentArr }]
         })
@@ -4196,7 +4196,7 @@ Return ONLY the JSON array, no explanation, no markdown.` });
             method: "POST",
             headers: { "Content-Type":"application/json", "x-api-key":apiKey, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
             body: JSON.stringify({
-              model: "claude-sonnet-4-5",
+              model: "claude-sonnet-5-5",
               max_tokens: 500,
               messages: [{ role:"user", content: [
                 { type:"image", source:{ type:"base64", media_type: imeiListFile.type, data: imeiBase64 } },
@@ -4390,7 +4390,7 @@ Return ONLY a JSON array of objects like: [{"description":"S20 Ultra 128GB Black
         method: "POST",
         headers: { "Content-Type":"application/json", "x-api-key":apiKey, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
         body: JSON.stringify({
-          model: "claude-sonnet-4-5",
+          model: "claude-sonnet-5-5",
           max_tokens: 100,
           messages: [{ role:"user", content: [
             { type:"image", source:{ type:"base64", media_type: file.type, data: base64 } },
@@ -13255,7 +13255,7 @@ function ImeiScanner({onDetected, onClose}) {
       if (!apiKey) { setError("No API key set. Add one in Settings."); setLoading(false); return; }
       const resp = await fetch("https://api.anthropic.com/v1/messages", {
         method:"POST", headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-        body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:200,messages:[{role:"user",content:[
+        body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:200,messages:[{role:"user",content:[
           {type:"image",source:{type:"base64",media_type:file.type,data:b64}},
           {type:"text",text:"Extract the IMEI number from this image. Return ONLY the 15-digit IMEI, nothing else. Multiple IMEIs: one per line. No IMEI found: return NOT_FOUND."}
         ]}]})
@@ -13486,7 +13486,7 @@ Rules: one entry in "lines" for every item row; ignore summary/subtotal rows so 
   const resp = await fetch("https://api.anthropic.com/v1/messages", {
     method:"POST",
     headers:{ "Content-Type":"application/json", "x-api-key":apiKey, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
-    body: JSON.stringify({ model:"claude-sonnet-4-5", max_tokens:16000, messages:[{ role:"user", content:[ block, { type:"text", text:prompt } ] }] })
+    body: JSON.stringify({ model:"claude-sonnet-5-5", max_tokens:16000, messages:[{ role:"user", content:[ block, { type:"text", text:prompt } ] }] })
   });
   if (resp.status === 401) throw new Error("Your Anthropic API key was rejected. Check it in Settings.");
   const data = await resp.json();
