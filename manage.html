@@ -1,6 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // If the page can't start (blocked script, old browser, crash), show WHY instead of a blank white screen.
+    (function(){
+      function show(msg){
+        try {
+          var r = document.getElementById('root');
+          if (r && r.childNodes.length) return;
+          var box = document.getElementById('tpp-boot-err');
+          if (!box) { box = document.createElement('div'); box.id = 'tpp-boot-err'; box.style.cssText = 'font-family:sans-serif;padding:24px;max-width:520px;margin:30px auto;color:#111;line-height:1.5'; document.body && document.body.appendChild(box); }
+          if (box) box.innerHTML = '<div style="font-size:22px;font-weight:800;margin-bottom:8px">The Phone Plug couldn\u2019t start</div><div style="font-size:14px;margin-bottom:10px">Please take a screenshot of this and send it to support.</div><pre style="white-space:pre-wrap;background:#f3f4f6;padding:12px;border-radius:8px;font-size:12px">' + String(msg).replace(/</g,'&lt;') + '</pre><button onclick="location.reload()" style="padding:10px 18px;font-size:15px;border-radius:8px;border:0;background:#1a56db;color:#fff;font-weight:700">Reload</button>';
+        } catch(e) {}
+      }
+      var lastErr = '';
+      window.addEventListener('error', function(e){ lastErr = 'Error: ' + (e.message || 'unknown') + (e.filename ? '\n' + e.filename.split('/').pop() + ':' + e.lineno : ''); });
+      window.addEventListener('unhandledrejection', function(e){ var m = e.reason && (e.reason.message || e.reason); if (m) lastErr = 'Error: ' + m; });
+      var started = Date.now();
+      setInterval(function(){
+        var r = document.getElementById('root'), box = document.getElementById('tpp-boot-err');
+        if (r && r.childNodes.length) { if (box) box.remove(); return; }
+        var waited = Date.now() - started; if (waited < 6000) return;
+        var missing = [];
+        [['firebase','Firebase'],['React','React'],['ReactDOM','ReactDOM'],['XLSX','Excel (XLSX)'],['jspdf','PDF (jsPDF)'],['emailjs','EmailJS'],['ZXing','Barcode scanner'],['JsBarcode','Barcode labels']].forEach(function(x){ if (typeof window[x[0]] === 'undefined') missing.push(x[1]); });
+        show((lastErr ? lastErr + '\n' : '') + (missing.length ? 'Could not load: ' + missing.join(', ') + '\n(A content blocker, VPN, or poor connection can block these.)' : (lastErr ? '' : 'All libraries loaded but the app did not start.')));
+      }, 2000);
+    })();
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0A0A0A">
@@ -34,8 +60,12 @@
     // always visible in a client-side app's source, by design of how Firebase works). It does NOT
     // identify *who* is using the app — that's still the PIN screens — it just requires "came
     // through some Firebase-authenticated session" before Firestore rules let a request through.
-    var _auth      = firebase.auth();
-    var _authReady = _auth.signInAnonymously().catch(function(e){ console.error("Anonymous auth failed:", e); });
+    // Wrapped so a blocked/missing Firebase-Auth script can't kill the whole page on some phones/browsers.
+    var _auth = null, _authReady;
+    try {
+      _auth      = firebase.auth();
+      _authReady = _auth.signInAnonymously().catch(function(e){ console.error("Anonymous auth failed:", e); });
+    } catch (e) { console.error("Firebase auth unavailable:", e); _authReady = Promise.resolve(); }
 
 
     var useState   = React.useState;
@@ -64,7 +94,7 @@
   </script>
   <!-- EmailJS -->
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-  <script>emailjs.init('BdjrEVD77D_bpBwT5');</script>
+  <script>try { emailjs.init('BdjrEVD77D_bpBwT5'); } catch (e) { console.error('EmailJS failed to load:', e); }</script>
   <!-- ZXing — barcode/QR scanning that works across phones & laptops (native BarcodeDetector isn't supported on iOS Safari) -->
   <script src="https://unpkg.com/@zxing/library@0.20.0/umd/index.min.js"></script>
   <!-- JsBarcode — renders scannable Code128 barcodes for printed price/inventory labels -->
@@ -629,6 +659,10 @@ const extWarrantyLines = (sale) => (sale && sale.items || []).filter(i => extLab
   return `Extended warranty - ${itemPublicName(i) || i.name}: ${extLabel(i.warrantyExt)} (covered until ${until})${note ? ". " + note : ""}`;
 });
 const buildWarrantyFooterText = (sale) => {
+  if (sale && sale.warrantyVoid) {
+    const wv = sale.warrantyVoid; let when = ""; try { when = new Date(wv.at).toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric", timeZone:"America/Jamaica" }); } catch {}
+    return ["WARRANTY VOID", `The warranty on this purchase was voided${when ? " on " + when : ""}.`, `Reason: ${wv.reason || "—"}`, "No further warranty service or remedy applies to this purchase."].join("\n");
+  }
   const has = sale ? classifySaleWarranties(sale) : { repairs: true, parts: true, accessories: true, phones: true };
   const anyMatched = has.repairs || has.parts || has.accessories || has.phones;
   if (!anyMatched) has.repairs = has.parts = has.accessories = has.phones = true; // unrecognized items — show everything rather than nothing
@@ -2062,7 +2096,25 @@ function RepairDashboard({
 }
 
 // ── Ticket Detail ─────────────────────────────────────────────────────────────
+let _partsCatalogCache = { ts: 0, p: null };
+const getPartsCatalogCached = () => {
+  const now = Date.now();
+  if (_partsCatalogCache.p && now - _partsCatalogCache.ts < 180000) return _partsCatalogCache.p;
+  const p = (async () => {
+    try {
+      const meta = await load("tpp-products-meta");
+      if (meta && meta.chunks) {
+        const all = await loadCatalog();
+        return all.filter(x => x.category && /part|repair|screen|battery/i.test(x.category));
+      }
+      return await loadArr("tpp-products");
+    } catch { _partsCatalogCache = { ts: 0, p: null }; return []; }
+  })();
+  _partsCatalogCache = { ts: now, p };
+  return p;
+};
 function TicketDetail({
+  isOwner,
   ticket,
   allTickets,
   saveTickets,
@@ -2174,20 +2226,14 @@ function TicketDetail({
   const [partSearchResults, setPartSearchResults] = useState([]);
   const [allProducts, setAllProducts] = useState([]);
 
+  // The parts list used to be re-downloaded every time a ticket was opened, which made searching feel slow. It is
+  // now fetched once (only when the Log Parts window first opens) and reused for 3 minutes.
   useEffect(() => {
-    (async () => {
-      try {
-        const meta = await load("tpp-products-meta");
-        if (meta && meta.chunks) {
-          const all = await loadCatalog();
-          setAllProducts(all.filter(p => p.category && (p.category.toLowerCase().includes("part") || p.category.toLowerCase().includes("repair") || p.category.toLowerCase().includes("screen") || p.category.toLowerCase().includes("battery"))));
-        } else {
-          const p = await loadArr("tpp-products");
-          setAllProducts(p);
-        }
-      } catch { setAllProducts([]); }
-    })();
-  }, []);
+    if (!showPartsModal) return;
+    let alive = true;
+    getPartsCatalogCached().then(list => { if (alive) setAllProducts(list); });
+    return () => { alive = false; };
+  }, [showPartsModal]);
 
   const searchParts = (q) => {
     setPartSearch(q);
@@ -2207,7 +2253,11 @@ function TicketDetail({
       return [...prev, { id:product.id, name:product.name, qty:1, cost:product.cost||0, sku:product.sku }];
     });
     setPartSearch(""); setPartSearchResults([]);
+    setPartFlash("✓ Added: " + product.name);
   };
+  const [partFlash, setPartFlash] = useState("");
+  useEffect(() => { if (!partFlash) return; const t = setTimeout(() => setPartFlash(""), 2200); return () => clearTimeout(t); }, [partFlash]);
+  const [partsSaving, setPartsSaving] = useState(false);
 
   const [manualOpen, setManualOpen] = useState(false);
   const [manualName, setManualName] = useState("");
@@ -2220,6 +2270,7 @@ function TicketDetail({
     const cost = parseFloat(manualCost) || 0;
     if (!manualUnknown && cost <= 0) { alert("Enter the cost, or tick “Cost not known yet”."); return; }
     setPartsUsed(prev=>[...prev,{ id:`manual-${Date.now()}`, name, qty:1, cost: manualUnknown?0:cost, manual:true, payMethod: manualPay, costPending: manualUnknown, expensed: 0 }]);
+    setPartFlash("✓ Added: " + name);
     setManualName(""); setManualCost(""); setManualUnknown(false); setManualOpen(false);
   };
 
@@ -2229,8 +2280,9 @@ function TicketDetail({
   const commitPartsAndStatus = async () => {
     if (commitLockRef.current) return;
     commitLockRef.current = true;
+    setPartsSaving(true);
     try { await commitPartsAndStatusInner(); }
-    finally { setTimeout(() => { commitLockRef.current = false; }, 1200); }
+    finally { setPartsSaving(false); setTimeout(() => { commitLockRef.current = false; }, 1200); }
   };
   const commitPartsAndStatusInner = async () => {
     const prevParts = ticket.partsUsed || [];
@@ -2487,20 +2539,21 @@ function TicketDetail({
     /*#__PURE__*/React.createElement("div", { style:{ fontFamily:"'Syne',sans-serif", fontWeight:800, fontSize:18, marginBottom:4 } }, "🔧 Log Parts Used"),
     /*#__PURE__*/React.createElement("div", { style:{ fontSize:13, color:T.muted, marginBottom:16 } }, pendingStatus ? "Log all parts used before marking as Ready for Pickup. Stock will be deducted automatically." : "Add or fix parts any time. Stock and costs update once, when you save."),
     /*#__PURE__*/React.createElement("div", { style:{ display:"flex", gap:8, marginBottom:8 } },
-      /*#__PURE__*/React.createElement(Input, { placeholder:"Search parts catalog...", value:partSearch, onChange:e=>searchParts(e.target.value) }),
+      /*#__PURE__*/React.createElement(Input, { placeholder:"Search parts catalog...", value:partSearch, onChange:e=>searchParts(e.target.value), onKeyDown:e=>{ if(e.key==="Enter"){ e.preventDefault(); if(partSearchResults[0]) addPart(partSearchResults[0]); } } }),
       /*#__PURE__*/React.createElement(Btn, { variant:"ghost", style:{ fontSize:12, whiteSpace:"nowrap" }, onClick:()=>setManualOpen(v=>!v) }, manualOpen ? "Close" : "+ Not in catalog")
     ),
     manualOpen && /*#__PURE__*/React.createElement("div", { style:{ border:`1px solid ${T.border}`, borderRadius:8, padding:10, marginBottom:12, display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", background:"#F9FAFB" } },
-      /*#__PURE__*/React.createElement(Input, { placeholder:"Part name", value:manualName, onChange:e=>setManualName(e.target.value), style:{ flex:"2 1 160px" } }),
-      /*#__PURE__*/React.createElement(Input, { type:"number", min:"0", placeholder:"Cost (JMD)", value:manualCost, disabled:manualUnknown, onChange:e=>setManualCost(e.target.value), style:{ flex:"1 1 110px" } }),
+      /*#__PURE__*/React.createElement(Input, { placeholder:"Part name", value:manualName, onChange:e=>setManualName(e.target.value), onKeyDown:e=>{ if(e.key==="Enter"){ e.preventDefault(); addManualPart(); } }, style:{ flex:"2 1 160px" } }),
+      /*#__PURE__*/React.createElement(Input, { type:"number", min:"0", placeholder:"Cost (JMD)", value:manualCost, disabled:manualUnknown, onChange:e=>setManualCost(e.target.value), onKeyDown:e=>{ if(e.key==="Enter"){ e.preventDefault(); addManualPart(); } }, style:{ flex:"1 1 110px" } }),
       /*#__PURE__*/React.createElement("select", { value:manualPay, onChange:e=>setManualPay(e.target.value), disabled:manualUnknown, style:{ ...iS, flex:"1 1 140px", padding:"8px" } }, PAYMENT_METHODS.map(m=>/*#__PURE__*/React.createElement("option", { key:m, value:m }, "Paid: "+m))),
       /*#__PURE__*/React.createElement("label", { style:{ fontSize:12, display:"flex", alignItems:"center", gap:6, flex:"1 1 100%" } }, /*#__PURE__*/React.createElement("input", { type:"checkbox", checked:manualUnknown, onChange:e=>setManualUnknown(e.target.checked) }), "Cost not known yet (adds a reminder to your to-do list)"),
       /*#__PURE__*/React.createElement(Btn, { onClick:addManualPart }, "Add part")
     ),
+    partFlash && /*#__PURE__*/React.createElement("div", { style:{ background:"#ECFDF5", color:"#047857", border:"1px solid #A7F3D0", borderRadius:8, padding:"6px 10px", fontSize:12, fontWeight:700, marginBottom:8 } }, partFlash),
     partSearchResults.length>0 && /*#__PURE__*/React.createElement("div", { style:{ border:`1px solid ${T.border}`, borderRadius:8, overflow:"hidden", marginBottom:12 } },
       partSearchResults.map((p,i)=>/*#__PURE__*/React.createElement("div", { key:i, onClick:()=>addPart(p), style:{ padding:"8px 12px", cursor:"pointer", borderBottom:i<partSearchResults.length-1?`1px solid ${T.border}`:"none", display:"flex", justifyContent:"space-between", fontSize:13 } },
         /*#__PURE__*/React.createElement("div", null, p.name, /*#__PURE__*/React.createElement("span", { style:{ fontSize:11, color:T.muted, marginLeft:6 } }, `Stock: ${p.stock||0}`)),
-        /*#__PURE__*/React.createElement("span", { style:{ color:T.blue, fontWeight:700 } }, fmtMoney(p.cost||0))
+        isOwner ? /*#__PURE__*/React.createElement("span", { style:{ color:T.blue, fontWeight:700 } }, fmtMoney(p.cost||0)) : /*#__PURE__*/React.createElement("span", { style:{ color:T.blue, fontWeight:700, fontSize:12 } }, "+ Add")
       ))
     ),
     partsUsed.length>0 ? /*#__PURE__*/React.createElement("div", { style:{ marginBottom:16 } },
@@ -2512,15 +2565,15 @@ function TicketDetail({
             /*#__PURE__*/React.createElement("select", { value:p.payMethod||"Cash", onChange:e=>setPartsUsed(prev=>prev.map((pp,ii)=>ii===i?{...pp,payMethod:e.target.value}:pp)), style:{ ...iS, padding:"3px 6px", fontSize:12 } }, PAYMENT_METHODS.map(m=>/*#__PURE__*/React.createElement("option", { key:m, value:m }, m))))),
         /*#__PURE__*/React.createElement("div", { style:{ display:"flex", alignItems:"center", gap:8 } },
           /*#__PURE__*/React.createElement("input", { type:"number", value:p.qty, min:1, onChange:e=>setPartsUsed(prev=>prev.map((pp,ii)=>ii===i?{...pp,qty:parseInt(e.target.value)||1}:pp)), style:{ ...iS, width:50, padding:"4px 6px", fontSize:12, textAlign:"center" } }),
-          /*#__PURE__*/React.createElement("span", { style:{ fontSize:12, color:T.muted, minWidth:64, textAlign:"right" } }, fmtMoney((p.cost||0)*p.qty)),
+          isOwner && /*#__PURE__*/React.createElement("span", { style:{ fontSize:12, color:T.muted, minWidth:64, textAlign:"right" } }, fmtMoney((p.cost||0)*p.qty)),
           /*#__PURE__*/React.createElement("button", { onClick:()=>setPartsUsed(prev=>prev.filter((_,ii)=>ii!==i)), style:{ background:T.redLt, color:T.red, border:"none", borderRadius:6, padding:"4px 8px", cursor:"pointer", fontSize:12 } }, "✕")
         )
       )),
-      /*#__PURE__*/React.createElement("div", { style:{ textAlign:"right", fontSize:13, marginTop:8, fontWeight:700 } }, "Parts cost: ", fmtMoney(partsUsed.reduce((s,p)=>s+(p.cost||0)*p.qty,0)))
+      isOwner ? /*#__PURE__*/React.createElement("div", { style:{ textAlign:"right", fontSize:13, marginTop:8, fontWeight:700 } }, "Parts cost: ", fmtMoney(partsUsed.reduce((s,p)=>s+(p.cost||0)*p.qty,0))) : /*#__PURE__*/React.createElement("div", { style:{ textAlign:"right", fontSize:13, marginTop:8, fontWeight:700 } }, partsUsed.reduce((s,p)=>s+(p.qty||0),0), " part(s) logged")
     ) : /*#__PURE__*/React.createElement("div", { style:{ textAlign:"center", padding:"16px", color:T.muted, fontSize:13, marginBottom:16 } }, "No parts logged. Search above or add manually."),
     /*#__PURE__*/React.createElement("div", { style:{ display:"flex", gap:8, marginTop:8 } },
       /*#__PURE__*/React.createElement(Btn, { variant:"ghost", onClick:()=>{ setShowPartsModal(false); setPendingStatus(null); } }, "Cancel"),
-      /*#__PURE__*/React.createElement(Btn, { onClick:commitPartsAndStatus }, pendingStatus ? "✅ Confirm & Mark Ready" : "✅ Save Parts")
+      /*#__PURE__*/React.createElement(Btn, { onClick:commitPartsAndStatus, disabled:partsSaving }, partsSaving ? "Saving…" : (pendingStatus ? "✅ Confirm & Mark Ready" : "✅ Save Parts"))
     )
   )), cancelModal && /*#__PURE__*/React.createElement("div", {
     style: { position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:9999,display:"flex",alignItems:"center",justifyContent:"center",padding:20 }
@@ -2932,8 +2985,8 @@ function TicketDetail({
   }, /*#__PURE__*/React.createElement(ST, null, "Parts Used"), ticket.partsUsed.map((p, i) => /*#__PURE__*/React.createElement("div", {
     key: i, style: { display:"flex", justifyContent:"space-between", fontSize:13, padding:"6px 0", borderBottom:`1px solid ${T.border}` }
   }, /*#__PURE__*/React.createElement("div", null, p.name, /*#__PURE__*/React.createElement("span", { style:{ color:T.muted, marginLeft:4, fontSize:11 } }, `x${p.qty}`)),
-  /*#__PURE__*/React.createElement("div", { style:{ color:T.muted } }, fmtMoney((p.cost||0)*p.qty)))),
-  /*#__PURE__*/React.createElement("div", { style:{ textAlign:"right", fontWeight:700, fontSize:13, marginTop:8 } }, "Parts cost: ", fmtMoney(ticket.partsUsed.reduce((s,p)=>s+(p.cost||0)*p.qty,0)))), ticket.history?.length > 0 && /*#__PURE__*/React.createElement(Card, {
+  isOwner && /*#__PURE__*/React.createElement("div", { style:{ color:T.muted } }, fmtMoney((p.cost||0)*p.qty)))),
+  isOwner && /*#__PURE__*/React.createElement("div", { style:{ textAlign:"right", fontWeight:700, fontSize:13, marginTop:8 } }, "Parts cost: ", fmtMoney(ticket.partsUsed.reduce((s,p)=>s+(p.cost||0)*p.qty,0)))), ticket.history?.length > 0 && /*#__PURE__*/React.createElement(Card, {
     style: {
       marginTop: 14
     }
@@ -2985,7 +3038,7 @@ function TicketDetail({
 }
 
 // ── Repair Manager wrapper ────────────────────────────────────────────────────
-function RepairManager() {
+function RepairManager({ isOwner }) {
   const [tickets, setTickets] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [editingBooking, setEditingBooking] = useState(null);
@@ -3193,6 +3246,7 @@ function RepairManager() {
       React.createElement(NewTicketForm, { onCreated: onCreated, existingIds: tickets.map(t => t.id) })
     ),
     view === "detail" && selected && React.createElement(TicketDetail, {
+      isOwner: !!isOwner,
       ticket: selected,
       allTickets: tickets,
       saveTickets: saveTickets,
@@ -6768,8 +6822,10 @@ const buildTrackingHtml = (t) => {
 const sendOrderEmail = async (sale, overrideEmail, opts = {}) => {
   const email = overrideEmail || sale.customerEmail;
   if (!email) return false;
-  const tplId = getOrderTemplateId();
-  if (!tplId) { alert("Set your Order Notice EmailJS template ID in Settings first."); return false; }
+  let tplId = getOrderTemplateId();
+  if (!tplId) tplId = await loadOrderTemplateIdCloud();
+  else syncOrderTemplateIdUp();
+  if (!tplId) { alert("The Order Notice email template ID hasn't been saved yet. The owner needs to open Settings → Order Notice Template ID and press Save once (on any device) — after that it works on every device."); return false; }
   const itemLines = (sale.items||[]).map(i=>`${itemPublicName(i)} x${i.qty||1} — ${fmtMoney(i.price*(i.qty||1))}`).join("\n");
   const servedName = sale.servedBy?(sale.servedBy.split(" ")[0]+(sale.servedBy.split(" ")[1]?" "+sale.servedBy.split(" ")[1][0]+".":"")):("Staff");
   const ordParts = buildReceiptEmailParts(sale);
@@ -7440,11 +7496,32 @@ const setLabelSize = (w, h) => {
 // EmailJS template ID for the "Order Notice" email (shipping/pickup policy). Set once in
 // Settings after the template is created in the EmailJS dashboard — kept out of code so it
 // never needs another file edit if the template is recreated.
+// It used to live only in THIS browser's storage, so every other phone/laptop said "set up EmailJS". It is now also
+// kept in the shared database (tpp-app-settings) so it works on every device once saved from any one of them.
+let _cloudOrderTpl = "";
 const getOrderTemplateId = () => {
-  try { return window.localStorage.getItem("tpp_order_tpl_id") || ""; } catch { return ""; }
+  try { return window.localStorage.getItem("tpp_order_tpl_id") || _cloudOrderTpl || ""; } catch { return _cloudOrderTpl || ""; }
 };
-const setOrderTemplateId = (id) => {
+const loadOrderTemplateIdCloud = async () => {
+  try {
+    const st = await load("tpp-app-settings");
+    if (st && st.orderTplId) { _cloudOrderTpl = String(st.orderTplId); try { window.localStorage.setItem("tpp_order_tpl_id", _cloudOrderTpl); } catch {} }
+  } catch {}
+  return getOrderTemplateId();
+};
+const setOrderTemplateId = async (id) => {
   try { window.localStorage.setItem("tpp_order_tpl_id", id || ""); } catch {}
+  _cloudOrderTpl = id || "";
+  try { const st = (await load("tpp-app-settings")) || {}; await save("tpp-app-settings", { ...(st && typeof st === "object" && !Array.isArray(st) ? st : {}), orderTplId: id || "" }); } catch (e) { console.error("Save order template id:", e); }
+};
+// If this device already has the ID but the shared copy is missing, copy it up (so the owner's laptop seeds every other device).
+const syncOrderTemplateIdUp = async () => {
+  try {
+    const local = window.localStorage.getItem("tpp_order_tpl_id") || "";
+    if (!local) return;
+    const st = (await load("tpp-app-settings")) || {};
+    if (!st.orderTplId) await save("tpp-app-settings", { ...(typeof st === "object" && !Array.isArray(st) ? st : {}), orderTplId: local });
+  } catch {}
 };
 const printBarcodeLabels = (items) => {
   if (!items || !items.length) return;
@@ -8129,9 +8206,11 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
         // edited for the receipt, or saved with 💾 Save Customer.
         if(tk.customerName||tk.customerPhone||tk.customerEmail){
           let filled=false;
-          if(!String(customerName||"").trim()&&tk.customerName){suppressSuggestRef.current=true;setCustomerName(tk.customerName);setIsExistingCustomer(false);filled=true;}
-          if(!String(customerPhone||"").trim()&&tk.customerPhone){setCustomerPhone(tk.customerPhone);filled=true;}
-          if(!String(customerEmail||"").trim()&&tk.customerEmail){setCustomerEmail(tk.customerEmail);filled=true;}
+          // If the cart is empty (or only holds repair tickets) the ticket's customer takes over; otherwise only blanks are filled.
+          const takeOver=cart.every(c=>c.type==="ticket");
+          if((takeOver||!String(customerName||"").trim())&&tk.customerName){suppressSuggestRef.current=true;setCustomerName(tk.customerName);setIsExistingCustomer(false);filled=true;}
+          if((takeOver||!String(customerPhone||"").trim())&&tk.customerPhone){setCustomerPhone(tk.customerPhone);filled=true;}
+          if((takeOver||!String(customerEmail||"").trim())&&tk.customerEmail){setCustomerEmail(tk.customerEmail);filled=true;}
           if(filled)setTicketFill({id:item.id,name:tk.customerName||""});
         }
       }
@@ -8514,6 +8593,23 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
     }finally{setProcessing(false);}
   };
 
+  const [wvModal,setWvModal]=useState(null); // {sale, reason}
+  const saveWarrantyVoid=guardOnce("warrantyVoid",async()=>{
+    if(!wvModal)return; const reason=(wvModal.reason||"").trim();
+    if(!reason){alert("Please enter the reason the warranty is being voided.");return;}
+    const allSales=await loadSalesForWrite();
+    const stamp={at:new Date().toISOString(),by:(user&&user.name)||"Owner",reason};
+    const updated=allSales.map(x=>x.id===wvModal.sale.id?{...x,warrantyVoid:stamp}:x);
+    if(!(await save("tpp-sales",updated))){alert("⚠️ Could NOT be saved. Nothing was changed — please try again.");return;}
+    setSales(updated);setSelectedSale(prev=>prev&&prev.id===wvModal.sale.id?{...prev,warrantyVoid:stamp}:prev);setWvModal(null);
+  });
+  const restoreWarranty=async(sale)=>{
+    if(!confirm(`Restore the warranty on ${sale.id}? The “warranty voided” mark will be removed (the old reason is kept in the receipt's history).`))return;
+    const allSales=await loadSalesForWrite();
+    const updated=allSales.map(x=>x.id===sale.id?{...x,warrantyVoid:undefined,warrantyVoidHistory:[...(x.warrantyVoidHistory||[]),{...x.warrantyVoid,restoredAt:new Date().toISOString(),restoredBy:(user&&user.name)||"Owner"}]}:x);
+    if(!(await save("tpp-sales",updated))){alert("⚠️ Could NOT be saved.");return;}
+    setSales(updated);setSelectedSale(prev=>prev&&prev.id===sale.id?{...prev,warrantyVoid:undefined}:prev);
+  };
   const voidSale=async(sale,presetReason)=>{
     if(sale.voided){if(!presetReason)alert("This receipt is already voided.");return;}
     // A receipt that has returns/exchanges against it can't be voided on its own — the later documents depend on it.
@@ -8577,6 +8673,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
 
   // Exchange
   const startExchange=(origSale)=>{
+    if(origSale.warrantyVoid&&!confirm(`⚠️ The warranty on ${origSale.id} was VOIDED.\n\nReason: ${origSale.warrantyVoid.reason}\n\nContinue with this exchange anyway?`))return;
     setExchangeOrigSale(origSale);setIsExchange(true);
     setCustomerName(origSale.customerName||"");setCustomerPhone(origSale.customerPhone||"");setCustomerEmail(origSale.customerEmail||"");
     // The whole original sale is being traded in — default every item to resellable; staff can
@@ -8587,6 +8684,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
 
   // Return
   const startReturn=(origSale)=>{
+    if(origSale.warrantyVoid&&!confirm(`⚠️ The warranty on ${origSale.id} was VOIDED.\n\nReason: ${origSale.warrantyVoid.reason}\n\nContinue with this return anyway?`))return;
     setReturnOrigSale(origSale);setIsReturn(true);
     setCustomerName(origSale.customerName||"");setCustomerPhone(origSale.customerPhone||"");
     setReturnItems((origSale.items||[]).map(i=>({...i,returnQty:i.qty||1,selected:true,condition:"resellable"})));
@@ -8639,6 +8737,12 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
         )
       ),
       // Order notice email modal
+      wvModal&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
+        E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:420,width:"100%"}},
+          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17,marginBottom:6}},"🛡️ Void warranty"),
+          E("div",{style:{fontSize:12,color:T.muted,marginBottom:12,lineHeight:1.5}},`Receipt ${wvModal.sale.id}. The receipt is marked “warranty voided”, the reason is saved with your name and the date, and any reprint of the receipt carries the notice. Returns/exchanges on it will show a warning. You can restore it later if needed.`),
+          E(Field,{label:"Reason (required)"},E("textarea",{value:wvModal.reason,onChange:e=>setWvModal(p=>({...p,reason:e.target.value})),rows:3,placeholder:"e.g. Water damage / screen cracked by customer / tampered seal…",style:{...iS,width:"100%",resize:"vertical"}})),
+          E("div",{style:{display:"flex",gap:8,marginTop:8}},E(Btn,{variant:"danger",onClick:saveWarrantyVoid},"Void warranty"),E(Btn,{variant:"ghost",onClick:()=>setWvModal(null)},"Cancel")))),
       trackModal&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
         E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:420,width:"100%",maxHeight:"90vh",overflowY:"auto"}},
           E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17,marginBottom:12}},"🚚 Send Tracking Info"),
@@ -8688,10 +8792,14 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
           !selectedSale.voided&&E(Btn,{variant:"ghost",style:{fontSize:11,padding:"6px 10px"},onClick:()=>setTrackModal({sale:selectedSale,email:selectedSale.customerEmail||"",courier:TRACKING_COURIERS[0].name,customCourier:"",number:selectedSale.tracking?.number||"",link:TRACKING_COURIERS[0].link,note:""})},"🚚 Send Tracking"),
           !selectedSale.voided&&!selectedSale.isReturn&&E(Btn,{variant:"ghost",style:{fontSize:11,padding:"6px 10px",color:T.amber},onClick:()=>startExchange(selectedSale)},"⟳ Exchange"),
           !selectedSale.voided&&!selectedSale.isReturn&&E(Btn,{variant:"ghost",style:{fontSize:11,padding:"6px 10px",color:T.blue},onClick:()=>startReturn(selectedSale)},"↩ Return"),
+          isOwnerUser&&!selectedSale.voided&&!selectedSale.isReturn&&(selectedSale.warrantyVoid
+            ?E(Btn,{variant:"ghost",style:{fontSize:11,padding:"6px 10px",color:T.green},onClick:()=>restoreWarranty(selectedSale)},"🛡️ Restore warranty")
+            :E(Btn,{variant:"ghost",style:{fontSize:11,padding:"6px 10px",color:T.red},onClick:()=>setWvModal({sale:selectedSale,reason:""})},"🛡️ Void warranty")),
           !selectedSale.voided&&E(Btn,{variant:"danger",style:{fontSize:11,padding:"6px 10px"},onClick:()=>voidSale(selectedSale)},"🚫 Void")
         )
       ),
       selectedSale.voided&&E("div",{style:{background:T.redLt,border:`1px solid ${T.red}33`,borderRadius:8,padding:"10px 14px",marginBottom:12,fontSize:13,color:T.red,fontWeight:600}},`🚫 VOIDED — ${selectedSale.voidReason||""}`),
+      selectedSale.warrantyVoid&&E("div",{style:{background:"#FEF3C7",border:"1px solid #F59E0B",borderRadius:8,padding:"10px 14px",marginBottom:12,fontSize:13,color:"#92400E",fontWeight:600}},`🛡️ WARRANTY VOIDED — ${selectedSale.warrantyVoid.reason||""}`,E("div",{style:{fontWeight:400,fontSize:11,marginTop:2}},`${selectedSale.warrantyVoid.by||""} · ${fmtDate(selectedSale.warrantyVoid.at)}`)),
       E(Card,null,
         E("div",{style:{display:"flex",justifyContent:"space-between",marginBottom:10}},
           E("div",null,
@@ -8749,7 +8857,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
         filtered.map((s,i)=>E("div",{key:i,onClick:()=>setSelectedSale(s),style:{background:T.card,border:`1px solid ${T.border}`,borderRadius:12,padding:"12px 16px",cursor:"pointer",opacity:s.voided?0.55:1,borderLeft:`3px solid ${s.isReturn?T.blue:s.isDeposit?"#F59E0B":s.isExchange?"#7C3AED":s.voided?T.red:T.green}`}},
           E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}},
             E("div",null,
-              E("div",{style:{fontWeight:700,fontSize:13,display:"flex",alignItems:"center",gap:6}},s.id,s.voided&&E("span",{style:{color:T.red,fontSize:10}},"VOIDED"),s.isDeposit&&E("span",{style:{color:T.amber,fontSize:10}},"DEP"),s.isReturn&&E("span",{style:{color:T.blue,fontSize:10}},"RTN"),s.isExchange&&E("span",{style:{color:"#7C3AED",fontSize:10}},"EXC"),s.invoiceId&&E("span",{title:"Created from pro forma invoice",style:{color:T.blue,fontSize:10}},"🧾 "+s.invoiceId),s.backdated&&E("span",{title:`Backdated — entered ${s.enteredDate||""}. ${s.backdatedReason||""}`,style:{color:"#B45309",fontSize:10}},"📅 BACKDATED")),
+              E("div",{style:{fontWeight:700,fontSize:13,display:"flex",alignItems:"center",gap:6}},s.id,s.voided&&E("span",{style:{color:T.red,fontSize:10}},"VOIDED"),s.isDeposit&&E("span",{style:{color:T.amber,fontSize:10}},"DEP"),s.isReturn&&E("span",{style:{color:T.blue,fontSize:10}},"RTN"),s.isExchange&&E("span",{style:{color:"#7C3AED",fontSize:10}},"EXC"),s.warrantyVoid&&E("span",{title:s.warrantyVoid.reason||"",style:{color:"#B45309",fontSize:10}},"🛡️ NO WARRANTY"),s.invoiceId&&E("span",{title:"Created from pro forma invoice",style:{color:T.blue,fontSize:10}},"🧾 "+s.invoiceId),s.backdated&&E("span",{title:`Backdated — entered ${s.enteredDate||""}. ${s.backdatedReason||""}`,style:{color:"#B45309",fontSize:10}},"📅 BACKDATED")),
               E("div",{style:{fontSize:11,color:T.muted,marginTop:2}},fmtDate(s.createdAt),s.customerName?" · "+s.customerName:"",s.servedBy?" · "+s.servedBy.split(" ")[0]:"")
             ),
             E("div",{style:{fontWeight:700,fontSize:15,color:s.isReturn?T.red:T.blue}},fmtMoney(Math.abs(s.total)))
@@ -9999,6 +10107,9 @@ function StaffShell({
     id: "repairs",
     label: "🔧 Repairs"
   }, {
+    id: "recvstock",
+    label: "📦 Received Stock"
+  }, {
     id: "todo",
     label: "✅ To Do"
   }, {
@@ -10107,7 +10218,7 @@ function StaffShell({
     user: user
   }), tab === "reimburse" && /*#__PURE__*/React.createElement(ReimbursementForm, {
     user: user
-  }), tab === "repairs" && /*#__PURE__*/React.createElement(RepairManager, null), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: false }), tab === "hours" && /*#__PURE__*/React.createElement(StaffHours, { user: user }), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user })));
+  }), tab === "repairs" && /*#__PURE__*/React.createElement(RepairManager, { isOwner: false }), tab === "recvstock" && /*#__PURE__*/React.createElement(ReceivedStockForm, { user: user }), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: false }), tab === "hours" && /*#__PURE__*/React.createElement(StaffHours, { user: user }), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user })));
 }
 
 // ── Technician Shell ──────────────────────────────────────────────────────────
@@ -10209,7 +10320,7 @@ function TechnicianShell({
       margin: "0 auto",
       padding: "28px 20px 60px"
     }
-  }, tab === "repairs" && /*#__PURE__*/React.createElement(RepairManager, null), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user })));
+  }, tab === "repairs" && /*#__PURE__*/React.createElement(RepairManager, { isOwner: false }), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user })));
 }
 
 // ── Owner Shell ───────────────────────────────────────────────────────────────
@@ -10515,7 +10626,7 @@ function OwnerShell({
   }), tab === "pos" && /*#__PURE__*/React.createElement(POSSystem, {
     phones: data.phones || [],
     onPhonesUpdate: async (updated) => { await save("tpp-phones", updated); await fetchAll(); }
-  }), tab === "repairs" && /*#__PURE__*/React.createElement(RepairManager, null), tab === "reimburse" && /*#__PURE__*/React.createElement(ReimbursementManager, null), tab === "eod" && /*#__PURE__*/React.createElement(EodForm, {
+  }), tab === "repairs" && /*#__PURE__*/React.createElement(RepairManager, { isOwner: true }), tab === "reimburse" && /*#__PURE__*/React.createElement(ReimbursementManager, null), tab === "eod" && /*#__PURE__*/React.createElement(EodForm, {
     user: user,
     onDone: fetchAll
   }), tab === "staff" && /*#__PURE__*/React.createElement(StaffManager, null), tab === "phones" && /*#__PURE__*/React.createElement(ProductsTab, {
@@ -12386,6 +12497,84 @@ function DebtLedger() {
   );
 }
 
+
+// ── Received Stock (staff pre-entry → owner To Do) ───────────────────────────
+function ReceivedStockForm({ user }) {
+  const E = React.createElement;
+  const blank = () => ({ id: Math.random().toString(36).slice(2,8), item:"", qty:"1", imeis:"", note:"" });
+  const [supplier, setSupplier] = useState("");
+  const [lines, setLines] = useState([blank()]);
+  const [catalog, setCatalog] = useState([]);
+  const [mine, setMine] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState("");
+  const refreshMine = async () => {
+    const t = await loadArr("tpp-todos");
+    setMine(t.filter(x => x.receivedStock).slice(0, 8));
+  };
+  useEffect(() => {
+    getPartsCatalogCached().then(c => setCatalog(Array.isArray(c) ? c : [])).catch(() => {});
+    refreshMine();
+  }, []);
+  const byName = {};
+  catalog.forEach(c => { if (c && c.name) byName[String(c.name).toLowerCase()] = c; });
+  const upd = (id, patch) => setLines(ls => ls.map(l => l.id === id ? { ...l, ...patch } : l));
+  const needsImei = (l) => { const c = byName[String(l.item||"").trim().toLowerCase()]; return !!(c && isImeiCategory(c.category)); };
+  const submit = guardOnce("recvStock", async () => {
+    if (!supplier.trim()) { alert("Enter or select who the items came from."); return; }
+    const clean = lines.filter(l => l.item.trim());
+    if (!clean.length) { alert("Add at least one item."); return; }
+    for (const l of clean) {
+      const q = parseInt(l.qty, 10);
+      if (!q || q < 1) { alert(`Enter a quantity for "${l.item}".`); return; }
+      if (needsImei(l)) {
+        const n = l.imeis.split(/[\s,;]+/).filter(Boolean).length;
+        if (n !== q && !confirm(`"${l.item}" has quantity ${q} but ${n} IMEI(s) entered. Submit anyway?`)) return;
+      }
+    }
+    setBusy(true);
+    try {
+      const payload = {
+        supplier: supplier.trim(), by: user?.name || "Staff", at: new Date().toISOString(),
+        lines: clean.map(l => { const c = byName[l.item.trim().toLowerCase()]; return { item: l.item.trim(), qty: parseInt(l.qty,10), imeis: l.imeis.split(/[\s,;]+/).filter(Boolean), note: l.note.trim(), inCatalog: !!c, category: c?.category || "" }; })
+      };
+      const text = `📦 Received stock from ${payload.supplier} (entered by ${payload.by}): ` + payload.lines.map(l => `${l.qty} × ${l.item}${l.imeis.length ? ` [IMEI: ${l.imeis.join(", ")}]` : ""}${l.note ? ` (${l.note})` : ""}`).join("; ");
+      const todos = await loadArr("tpp-todos");
+      await save("tpp-todos", [{ id: Date.now().toString(), text, createdAt: payload.at, resolved: false, source: "system", priority: "high", receivedStock: payload }, ...todos]);
+      setSupplier(""); setLines([blank()]);
+      setFlash("✅ Sent to the owner's To Do list"); setTimeout(() => setFlash(""), 4000);
+      refreshMine();
+    } catch (e) { alert("Couldn't save — please try again. " + (e?.message || "")); }
+    setBusy(false);
+  });
+  const dlId = "recv-items-dl";
+  return E("div", { style: { maxWidth: 640, margin: "0 auto" } },
+    E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, "📦 Received Stock"),
+    E("div", { style: { fontSize: 12, color: T.muted, marginBottom: 14 } }, "Log anything that just arrived at the store. The owner gets it on her To Do list to complete the purchase order. This does not add to sellable stock."),
+    E(Card, null,
+      E(Field, { label: "Received from (supplier)" },
+        E("input", { value: supplier, onChange: e => setSupplier(e.target.value), placeholder: "Type who it came from", style: { ...iS } })),
+      E("datalist", { id: dlId }, catalog.slice(0, 3000).map(c => E("option", { key: c.id || c.name, value: c.name }))),
+      lines.map((l, i) => E("div", { key: l.id, style: { borderTop: `1px solid ${T.border}`, paddingTop: 10, marginTop: 10 } },
+        E("div", { style: { display: "flex", gap: 8 } },
+          E("input", { list: dlId, value: l.item, onChange: e => upd(l.id, { item: e.target.value }), placeholder: "Item (select or type)", style: { ...iS, flex: 1 } }),
+          E("input", { type: "number", min: 1, value: l.qty, onChange: e => upd(l.id, { qty: e.target.value }), style: { ...iS, width: 70 } }),
+          lines.length > 1 && E(Btn, { variant: "ghost", onClick: () => setLines(ls => ls.filter(x => x.id !== l.id)) }, "✕")),
+        l.item.trim() && !byName[l.item.trim().toLowerCase()] && E("div", { style: { fontSize: 11, color: T.amber, marginTop: 4 } }, "Not in the catalog — owner will review the name."),
+        (needsImei(l) || l.imeis) && E("textarea", { value: l.imeis, onChange: e => upd(l.id, { imeis: e.target.value }), placeholder: "IMEI(s) — separate with space, comma or new line", rows: 2, style: { ...iS, marginTop: 6, width: "100%", boxSizing: "border-box" } }),
+        !needsImei(l) && !l.imeis && l.item.trim() && E("button", { onClick: () => upd(l.id, { imeis: " " }), style: { background: "none", border: "none", color: T.blue, fontSize: 11, cursor: "pointer", padding: "4px 0" } }, "+ add IMEI"),
+        E("input", { value: l.note, onChange: e => upd(l.id, { note: e.target.value }), placeholder: "Note (optional — condition, colour, etc.)", style: { ...iS, marginTop: 6 } }))),
+      E("div", { style: { display: "flex", gap: 8, marginTop: 12 } },
+        E(Btn, { variant: "ghost", onClick: () => setLines(ls => [...ls, blank()]) }, "+ Add another item"),
+        E(Btn, { onClick: submit, disabled: busy }, busy ? "Sending…" : "Send to owner")),
+      flash && E("div", { style: { marginTop: 10, color: T.green, fontWeight: 700, fontSize: 13 } }, flash)),
+    mine.length > 0 && E("div", { style: { marginTop: 18 } },
+      E("div", { style: { fontSize: 11, color: T.muted, marginBottom: 6, textTransform: "uppercase" } }, "Recent entries"),
+      mine.map(t => E("div", { key: t.id, style: { fontSize: 12, padding: "8px 10px", background: T.card, borderRadius: 8, marginBottom: 6, opacity: t.resolved ? 0.6 : 1 } },
+        E("b", null, t.resolved ? "✓ Processed — " : "⏳ Awaiting owner — "), t.receivedStock.supplier, ": ",
+        t.receivedStock.lines.map(l => `${l.qty}× ${l.item}`).join(", ")))));
+}
+
 // ── Root ──────────────────────────────────────────────────────────────────────
 // ── To Do Tab ─────────────────────────────────────────────────────────────────
 function ToDoTab({ isOwner }) {
@@ -12420,7 +12609,8 @@ function ToDoTab({ isOwner }) {
           E("div",{style:{flex:1}},
             t.source==="system"&&E("span",{style:{fontSize:10,background:T.amberLt,color:T.amber,borderRadius:4,padding:"1px 5px",marginRight:6,fontWeight:700}},"SYSTEM"),
             t.source==="manual"&&E("span",{style:{fontSize:10,background:T.blueLt,color:T.blue,borderRadius:4,padding:"1px 5px",marginRight:6}},"MANUAL"),
-            E("span",{style:{fontSize:13}},t.text),
+            E("span",{style:{fontSize:13,whiteSpace:"pre-wrap"}},t.text),
+            t.receivedStock&&E("div",{style:{marginTop:6}},E(Btn,{variant:"ghost",style:{fontSize:11,padding:"3px 8px"},onClick:()=>{const r=t.receivedStock;const txt=`Supplier: ${r.supplier}\nDate received: ${String(r.at).slice(0,10)}\n`+r.lines.map(l=>`- ${l.qty} x ${l.item}${l.imeis&&l.imeis.length?` | IMEI: ${l.imeis.join(", ")}`:""}${l.note?` | ${l.note}`:""}`).join("\n");try{navigator.clipboard.writeText(txt).then(()=>alert("Copied — paste it to Claude to make the invoice."));}catch(e){prompt("Copy this:",txt);}}},"📋 Copy for invoice")),
             E("div",{style:{fontSize:10,color:T.muted,marginTop:4}},fmtDate(t.createdAt))
           ),
           isOwner&&E(Btn,{variant:"ghost",style:{fontSize:11,padding:"4px 8px"},onClick:()=>resolve(t.id)},"✓ Done")
@@ -12643,6 +12833,7 @@ function SettingsTab() {
   const [labelSaved, setLabelSaved] = useState(false);
   const [orderTplId, setOrderTplIdState] = useState(()=>getOrderTemplateId());
   const [orderTplSaved, setOrderTplSaved] = useState(false);
+  useEffect(() => { (async () => { const cloud = await loadOrderTemplateIdCloud(); if (cloud) setOrderTplIdState(v => v || cloud); else syncOrderTemplateIdUp(); })(); }, []);
   const [cloudinary, setCloudinaryState] = useState(CLOUDINARY_SETTINGS);
   const [cloudinarySaved, setCloudinarySaved] = useState(false);
   const [drive, setDriveState] = useState(DRIVE_SETTINGS);
