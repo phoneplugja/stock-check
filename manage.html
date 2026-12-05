@@ -3279,7 +3279,16 @@ function EodForm({
     notes: ""
   };
   const [f, setF] = useState(empty);
+  const isStaffUser = user?.role === "staff";
   const [saved, setSaved] = useState(false);
+  const [pendingList, setPendingList] = useState([]);
+  useEffect(() => { if (!isStaffUser) loadArr("tpp-eod-pending").then(setPendingList).catch(() => {}); }, []);
+  const loadDraft = (d) => {
+    setF({ ...empty, ...d.f, submitted_by: d.f?.submitted_by || d.submittedBy || "" });
+    setEodExpenses(d.eodExpenses || []);
+    setBalErr("");
+    window.scrollTo && window.scrollTo(0, 0);
+  };
   const [balErr, setBalErr] = useState("");
   const [eodExpenses, setEodExpenses] = useState([]);
   const addEodExpense = () => setEodExpenses(prev => [...prev, { category:"", amount:"", details:"" }]);
@@ -3330,6 +3339,24 @@ function EodForm({
         : `⚠️ Cash Out (${fmtMoney(cashOut)}) is ${fmtMoney(Math.abs(diff))} less than total cash expenses for ${f.date} (${breakdown}). Correct Cash Out or remove an expense entry.`);
       return;
     }
+    // ── Staff: send as a pending draft for the owner to finalize (nothing is counted until she does) ─────
+    if (isStaffUser) {
+      const finals = await loadArr("tpp-eod");
+      if (finals.some(e => e.date === f.date)) { alert(`An EOD for ${f.date} has already been finalized by the owner. Ask her if something needs to change.`); return; }
+      const drafts = await loadArr("tpp-eod-pending");
+      const draft = { date: f.date, f: { ...f, totalCashAfter, totalCard, totalTransfer, totalRevenue }, eodExpenses, submittedBy: user?.name || f.submitted_by || "Staff", submittedAt: new Date().toISOString() };
+      await save("tpp-eod-pending", [draft, ...drafts.filter(x => x.date !== f.date)]);
+      const todos = await loadArr("tpp-todos");
+      await save("tpp-todos", [{ id: Date.now().toString(), text: `📋 EOD for ${f.date} submitted by ${draft.submittedBy} — review and finalize (Revenue ${fmtMoney(totalRevenue)}).`, createdAt: draft.submittedAt, resolved: false, source: "system", priority: "high", eodPendingDate: f.date }, ...todos.filter(t => !(t.eodPendingDate === f.date && !t.resolved))]);
+      setSaved("pending");
+      setTimeout(() => { setSaved(false); setF(empty); setEodExpenses([]); setBalErr(""); if (onDone) onDone(); }, 2500);
+      return;
+    }
+    // Owner: one EOD per date — finalizing replaces any earlier sheet for that date.
+    {
+      const finals0 = await loadArr("tpp-eod");
+      if (finals0.some(e => e.date === f.date) && !confirm(`An EOD for ${f.date} already exists. Replace it with this one?`)) return;
+    }
     // Save inline expenses to the expenses collection
     if (eodExpenses.length > 0) {
       const newExpEntries = eodExpenses.map(e => ({
@@ -3345,15 +3372,23 @@ function EodForm({
       await save("tpp-expenses", [...newExpEntries, ...allExp]);
     }
     // ─────────────────────────────────────────────────────────────────────────
-    const ex = await loadArr("tpp-eod");
+    const ex = (await loadArr("tpp-eod")).filter(e => e.date !== f.date);
+    const myDraft = (await loadArr("tpp-eod-pending")).find(x => x.date === f.date);
     await save("tpp-eod", [{
       ...f,
       totalCashAfter,
       totalCard,
       totalTransfer,
       totalRevenue,
+      ...(myDraft ? { draftBy: myDraft.submittedBy, draftAt: myDraft.submittedAt, finalizedBy: "owner" } : {}),
       createdAt: new Date().toISOString()
     }, ...ex]);
+    if (myDraft) {
+      const left = (await loadArr("tpp-eod-pending")).filter(x => x.date !== f.date);
+      await save("tpp-eod-pending", left); setPendingList(left);
+      const td = await loadArr("tpp-todos");
+      await save("tpp-todos", td.map(t => t.eodPendingDate === f.date && !t.resolved ? { ...t, resolved: true, resolvedAt: new Date().toISOString() } : t));
+    }
     setSaved(true);
     setTimeout(() => {
       setSaved(false);
@@ -3380,13 +3415,16 @@ function EodForm({
       fontWeight: 800,
       color: T.green
     }
-  }, "EOD Submitted!"));
+  }, saved === "pending" ? "EOD sent to the owner to finalize" : "EOD Submitted!"));
   return /*#__PURE__*/React.createElement("div", {
     style: {
       maxWidth: 520,
       margin: "0 auto"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, pendingList.length > 0 && /*#__PURE__*/React.createElement("div", { style: { background: T.amberLt || "#FEF3C7", border: `1px solid ${T.amber}`, borderRadius: 10, padding: 12, marginBottom: 14 } },
+    /*#__PURE__*/React.createElement("div", { style: { fontWeight: 700, fontSize: 13, marginBottom: 6 } }, "⏳ Pending EOD from staff — tap to review & finalize"),
+    pendingList.map(d => /*#__PURE__*/React.createElement("button", { key: d.date, onClick: () => loadDraft(d), style: { display: "block", width: "100%", textAlign: "left", background: "#fff", border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", marginBottom: 6, cursor: "pointer", fontSize: 13 } },
+      `${d.date} · ${d.submittedBy} · revenue ${fmtMoney(d.f?.totalRevenue || 0)} · sent ${new Date(d.submittedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`))), /*#__PURE__*/React.createElement("div", {
     style: {
       marginBottom: 22
     }
@@ -10078,47 +10116,23 @@ function StaffShell({
   user,
   onLogout
 }) {
-  const [tab, setTab] = useState("eod");
-  const tabs = [{
-    id: "pos",
-    label: "💰 Sale"
-  }, {
-    id: "count",
-    label: "🔢 Stock Count"
-  }, {
-    id: "testing",
-    label: "🔬 Testing Queue"
-  }, {
-    id: "eod",
-    label: "📋 EOD"
-  }, {
-    id: "expense",
-    label: "💸 Expense"
-  }, {
-    id: "deposit",
-    label: "🏦 Deposit"
-  }, {
-    id: "rental",
-    label: "🏠 Rent"
-  }, {
-    id: "reimburse",
-    label: "↩️ Reimburse"
-  }, {
-    id: "repairs",
-    label: "🔧 Repairs"
-  }, {
-    id: "recvstock",
-    label: "📦 Received Stock"
-  }, {
-    id: "todo",
-    label: "✅ To Do"
-  }, {
-    id: "hours",
-    label: "⏱️ My Hours"
-  }, {
-    id: "redeem",
-    label: "🎁 Redeem"
-  }];
+  const [tab, setTab] = useState("checklist");
+  const tabs = [
+    { id: "pos", label: "💰 Sale" },
+    { id: "checklist", label: "✅ Checklist" },
+    { id: "eod", label: "📋 EOD" },
+    { id: "repairs", label: "🔧 Repairs" },
+    { id: "recvstock", label: "📦 Received Stock" },
+    { id: "expense", label: "💸 Expense" },
+    { id: "todo", label: "✅ To Do" },
+    { id: "count", label: "🔢 Stock Count" },
+    { id: "testing", label: "🔬 Testing Queue" },
+    { id: "deposit", label: "🏦 Deposit" },
+    { id: "rental", label: "🏠 Rent" },
+    { id: "reimburse", label: "↩️ Reimburse" },
+    { id: "hours", label: "⏱️ My Hours" },
+    { id: "redeem", label: "🎁 Redeem" }
+  ];
   return /*#__PURE__*/React.createElement("div", {
     style: {
       minHeight: "100vh",
@@ -10200,7 +10214,7 @@ function StaffShell({
       fontSize: 13,
       cursor: "pointer"
     }
-  }, t.label))), /*#__PURE__*/React.createElement("div", {
+  }, t.label))), /*#__PURE__*/React.createElement(ChecklistBanner, { onOpen: () => setTab("checklist") }), /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "24px 20px 60px",
       maxWidth: 960,
@@ -10218,7 +10232,7 @@ function StaffShell({
     user: user
   }), tab === "reimburse" && /*#__PURE__*/React.createElement(ReimbursementForm, {
     user: user
-  }), tab === "repairs" && /*#__PURE__*/React.createElement(RepairManager, { isOwner: false }), tab === "recvstock" && /*#__PURE__*/React.createElement(ReceivedStockForm, { user: user }), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: false }), tab === "hours" && /*#__PURE__*/React.createElement(StaffHours, { user: user }), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user })));
+  }), tab === "repairs" && /*#__PURE__*/React.createElement(RepairManager, { isOwner: false }), tab === "recvstock" && /*#__PURE__*/React.createElement(ReceivedStockForm, { user: user }), tab === "checklist" && /*#__PURE__*/React.createElement(DailyChecklist, { user: user, isOwner: false }), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: false }), tab === "hours" && /*#__PURE__*/React.createElement(StaffHours, { user: user }), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user })));
 }
 
 // ── Technician Shell ──────────────────────────────────────────────────────────
@@ -10435,6 +10449,9 @@ function OwnerShell({
     id: "todo",
     label: "✅ To Do"
   }, {
+    id: "checklist",
+    label: "☑️ Checklist"
+  }, {
     id: "purchases",
     label: "💸 Purchases"
   }, {
@@ -10644,7 +10661,7 @@ function OwnerShell({
   }), tab === "rental" && /*#__PURE__*/React.createElement(RentalIncomeForm, {
     user: user,
     onDone: fetchAll
-  }), tab === "expense-history" && /*#__PURE__*/React.createElement(ExpenseHistory, null), tab === "eod-history" && /*#__PURE__*/React.createElement(EodHistory, null), tab === "sales-report" && /*#__PURE__*/React.createElement(ReportsTab, null), tab === "debt" && /*#__PURE__*/React.createElement(DebtLedger, null), tab === "credits" && /*#__PURE__*/React.createElement(StoreCreditsTab, null), tab === "customers" && /*#__PURE__*/React.createElement(CustomersTab, null), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: true }), tab === "purchases" && /*#__PURE__*/React.createElement(PurchasesTab, null), tab === "invoices" && /*#__PURE__*/React.createElement(InvoicesTab, null), tab === "valuation" && /*#__PURE__*/React.createElement(InventoryValuation, { phones: data.phones || [] }), tab === "count" && /*#__PURE__*/React.createElement(InventoryCount, { user: user, isOwner: true }), tab === "testing" && /*#__PURE__*/React.createElement(ProductsTab, { data: data, user: user, fetchAll: fetchAll, updatePhones: updatePhones, archiveOldSales: archiveOldSales, initialSubTab: "testing" }), tab === "payroll" && /*#__PURE__*/React.createElement(PayrollManager, null), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user }), tab === "settings" && /*#__PURE__*/React.createElement(SettingsTab, null), tab === "import-export" && /*#__PURE__*/React.createElement(DataImportExportTab, null))));
+  }), tab === "checklist" && /*#__PURE__*/React.createElement(DailyChecklist, { user: user, isOwner: true }), tab === "expense-history" && /*#__PURE__*/React.createElement(ExpenseHistory, null), tab === "eod-history" && /*#__PURE__*/React.createElement(EodHistory, null), tab === "sales-report" && /*#__PURE__*/React.createElement(ReportsTab, null), tab === "debt" && /*#__PURE__*/React.createElement(DebtLedger, null), tab === "credits" && /*#__PURE__*/React.createElement(StoreCreditsTab, null), tab === "customers" && /*#__PURE__*/React.createElement(CustomersTab, null), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: true }), tab === "purchases" && /*#__PURE__*/React.createElement(PurchasesTab, null), tab === "invoices" && /*#__PURE__*/React.createElement(InvoicesTab, null), tab === "valuation" && /*#__PURE__*/React.createElement(InventoryValuation, { phones: data.phones || [] }), tab === "count" && /*#__PURE__*/React.createElement(InventoryCount, { user: user, isOwner: true }), tab === "testing" && /*#__PURE__*/React.createElement(ProductsTab, { data: data, user: user, fetchAll: fetchAll, updatePhones: updatePhones, archiveOldSales: archiveOldSales, initialSubTab: "testing" }), tab === "payroll" && /*#__PURE__*/React.createElement(PayrollManager, null), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user }), tab === "settings" && /*#__PURE__*/React.createElement(SettingsTab, null), tab === "import-export" && /*#__PURE__*/React.createElement(DataImportExportTab, null))));
 }
 
 
@@ -12508,6 +12525,7 @@ function ReceivedStockForm({ user }) {
   const [mine, setMine] = useState([]);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState("");
+  const [openId, setOpenId] = useState(null);
   const refreshMine = async () => {
     const t = await loadArr("tpp-todos");
     setMine(t.filter(x => x.receivedStock).slice(0, 8));
@@ -12554,10 +12572,24 @@ function ReceivedStockForm({ user }) {
     E(Card, null,
       E(Field, { label: "Received from (supplier)" },
         E("input", { value: supplier, onChange: e => setSupplier(e.target.value), placeholder: "Type who it came from", style: { ...iS } })),
-      E("datalist", { id: dlId }, catalog.slice(0, 3000).map(c => E("option", { key: c.id || c.name, value: c.name }))),
       lines.map((l, i) => E("div", { key: l.id, style: { borderTop: `1px solid ${T.border}`, paddingTop: 10, marginTop: 10 } },
         E("div", { style: { display: "flex", gap: 8 } },
-          E("input", { list: dlId, value: l.item, onChange: e => upd(l.id, { item: e.target.value }), placeholder: "Item (select or type)", style: { ...iS, flex: 1 } }),
+          E("div", { style: { flex: 1, position: "relative" } },
+            E("input", { value: l.item, onChange: e => { upd(l.id, { item: e.target.value }); setOpenId(l.id); }, onFocus: () => setOpenId(l.id), onBlur: () => setTimeout(() => setOpenId(o => o === l.id ? null : o), 200), placeholder: "Search item name or scan/type barcode", style: { ...iS, width: "100%", boxSizing: "border-box" } }),
+            openId === l.id && l.item.trim() && !byName[l.item.trim().toLowerCase()] && (() => {
+              const q = l.item.trim(); const toks = posTokens(q);
+              const hits = [];
+              for (const c of catalog) {
+                if (!c || !c.name) continue;
+                const m = posNameMatch(c.name, toks);
+                if (m || (q.length >= 4 && ((c.barcode || "") === q || (c.sku || "") === q))) hits.push({ c, m: m || { exact: 9, len: 0 } });
+              }
+              hits.sort((a, b) => (b.m.exact - a.m.exact) || (a.m.len - b.m.len) || String(a.c.name).localeCompare(String(b.c.name), undefined, { numeric: true }));
+              if (!hits.length) return null;
+              return E("div", { style: { position: "absolute", left: 0, right: 0, top: "100%", zIndex: 20, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, maxHeight: 240, overflowY: "auto", boxShadow: "0 6px 18px rgba(0,0,0,0.25)" } },
+                hits.slice(0, 25).map(({ c }) => E("div", { key: c.id || c.name, onMouseDown: e => { e.preventDefault(); upd(l.id, { item: c.name }); setOpenId(null); }, onTouchStart: () => {}, style: { padding: "9px 12px", fontSize: 13, cursor: "pointer", borderBottom: `1px solid ${T.border}` } },
+                  c.name, E("span", { style: { fontSize: 10, color: T.muted, marginLeft: 8 } }, c.category || ""))));
+            })()),
           E("input", { type: "number", min: 1, value: l.qty, onChange: e => upd(l.id, { qty: e.target.value }), style: { ...iS, width: 70 } }),
           lines.length > 1 && E(Btn, { variant: "ghost", onClick: () => setLines(ls => ls.filter(x => x.id !== l.id)) }, "✕")),
         l.item.trim() && !byName[l.item.trim().toLowerCase()] && E("div", { style: { fontSize: 11, color: T.amber, marginTop: 4 } }, "Not in the catalog — owner will review the name."),
@@ -12573,6 +12605,193 @@ function ReceivedStockForm({ user }) {
       mine.map(t => E("div", { key: t.id, style: { fontSize: 12, padding: "8px 10px", background: T.card, borderRadius: 8, marginBottom: 6, opacity: t.resolved ? 0.6 : 1 } },
         E("b", null, t.resolved ? "✓ Processed — " : "⏳ Awaiting owner — "), t.receivedStock.supplier, ": ",
         t.receivedStock.lines.map(l => `${l.qty}× ${l.item}`).join(", ")))));
+}
+
+
+// ── Daily Checklist (staff accountability) ───────────────────────────────────
+const CL_DEFAULT = [
+  { id:"open", title:"Opening Procedures", due:"10:15", subs:[
+    { id:"open-clockin", text:"Clock in", proof:"auto-in" },
+    { id:"open-tidy", text:"Space is tidy", proof:"none" },
+    { id:"open-ac", text:"AC on ECO mode, 22–24°", proof:"none" } ] },
+  { id:"social", title:"Messages, Calls & Stories", due:"12:00", subs:[
+    { id:"soc-ig", text:"Check Instagram messages", proof:"none" },
+    { id:"soc-wa", text:"Check WhatsApp messages", proof:"none" },
+    { id:"soc-tt", text:"Check TikTok / other messages", proof:"none" },
+    { id:"soc-calls", text:"Return missed calls (say how many)", proof:"note" },
+    { id:"soc-story", text:"Post story on all platforms", proof:"none" } ] },
+  { id:"stock", title:"Stock", due:"15:30", subs:[
+    { id:"stk-log", text:"Log new stock (Received Stock tab)", proof:"note" },
+    { id:"stk-low", text:"Verify what's running low", proof:"note" },
+    { id:"stk-test", text:"Test phones", proof:"note" },
+    { id:"stk-msg2", text:"Afternoon check of messages & calls", proof:"note" } ] },
+  { id:"eod", title:"End of Day", due:"16:45", subs:[
+    { id:"eod-exp", text:"Log expenses", proof:"none" },
+    { id:"eod-card", text:"Settle card machine", proof:"none" },
+    { id:"eod-sub", text:"Submit EOD", proof:"auto-eod" } ] },
+  { id:"close", title:"Closing Procedures", due:"17:00", subs:[
+    { id:"cl-safe", text:"Safe is closed", proof:"none" },
+    { id:"cl-tidy", text:"Counter area tidy & organized", proof:"none" },
+    { id:"cl-clockout", text:"Clock out", proof:"auto-out" } ] },
+];
+const clNowHM = () => { try { return new Intl.DateTimeFormat("en-GB",{timeZone:"America/Jamaica",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date()); } catch { return new Date().toTimeString().slice(0,5); } };
+const clCompress = (file) => new Promise((res, rej) => {
+  const fr = new FileReader();
+  fr.onerror = () => rej(new Error("read"));
+  fr.onload = () => { const img = new Image(); img.onerror = () => rej(new Error("img")); img.onload = () => {
+    const sc = Math.min(1, 720 / Math.max(img.width, img.height)); const c = document.createElement("canvas");
+    c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.55)); };
+    img.src = fr.result; };
+  fr.readAsDataURL(file);
+});
+
+function DailyChecklist({ user, isOwner }) {
+  const E = React.createElement;
+  const [cfg, setCfg] = useState(CL_DEFAULT);
+  const [date, setDate] = useState(todayStr());
+  const [log, setLog] = useState({ items: {} });
+  const [shifts, setShifts] = useState([]);
+  const [noteFor, setNoteFor] = useState(null);
+  const [noteTxt, setNoteTxt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [view, setView] = useState("today");
+  const [hist, setHist] = useState([]);
+  const [now, setNow] = useState(clNowHM());
+  const [zoom, setZoom] = useState(null);
+  const [eodDay, setEodDay] = useState([]);
+  const key = d => `tpp-checklist-${d}`;
+  useEffect(() => { load("tpp-checklist-config").then(c => { if (Array.isArray(c) && c.length) setCfg(c); }).catch(() => {}); }, []);
+  useEffect(() => { load(key(date)).then(l => setLog(l && l.items ? l : { items: {} })).catch(() => {}); loadArr("tpp-shifts").then(setShifts).catch(() => {}); Promise.all([loadArr("tpp-eod"), loadArr("tpp-eod-pending")]).then(([a, b]) => setEodDay([...a.filter(e => e.date === date).map(e => ({ at: e.createdAt, by: e.draftBy || e.submitted_by })), ...b.filter(e => e.date === date).map(e => ({ at: e.submittedAt, by: e.submittedBy }))])).catch(() => {}); }, [date]);
+  useEffect(() => { const t = setInterval(() => setNow(clNowHM()), 30000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    if (!isOwner || view !== "history") return;
+    (async () => { const out = []; for (let i = 0; i < 14; i++) { const d = addDaysStr(todayStr(), -i); const l = await load(key(d)).catch(() => null); out.push({ d, l }); } setHist(out); })();
+  }, [view, isOwner]);
+  const jaDate = iso => { try { return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Jamaica",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(iso)); } catch { return String(iso).slice(0,10); } };
+  const dayShifts = shifts.filter(x => x.clockIn && jaDate(x.clockIn) === date);
+  const autoDone = (sub) => {
+    if (sub.proof === "auto-in") { const x = dayShifts[0]; return x ? { at: x.clockIn, by: x.staffName } : null; }
+    if (sub.proof === "auto-out") { const x = dayShifts.find(y => y.clockOut); return x ? { at: x.clockOut, by: x.staffName } : null; }
+    if (sub.proof === "auto-eod") { const x = eodDay.find(Boolean); return x ? { at: x.at, by: x.by } : null; }
+    return null;
+  };
+  const stateOf = (sub) => log.items[sub.id] || autoDone(sub);
+  const persist = async (next) => { setLog(next); await save(key(date), { date, items: next.items }); };
+  const tick = async (sub, extra) => {
+    if (busy) return; setBusy(true);
+    try {
+      const fresh = (await load(key(date))) || { items: {} };
+      const items = { ...(fresh.items || {}), [sub.id]: { at: new Date().toISOString(), by: user?.name || "Staff", ...extra } };
+      await persist({ items });
+    } catch (e) { alert("Couldn't save — check your connection and try again."); }
+    setBusy(false); setNoteFor(null); setNoteTxt("");
+  };
+  const untick = async (sub) => {
+    if (!confirm("Un-tick this item?")) return;
+    const fresh = (await load(key(date))) || { items: {} }; const items = { ...(fresh.items || {}) }; delete items[sub.id];
+    await persist({ items });
+  };
+  const onPhoto = async (sub, file) => {
+    if (!file) return;
+    try { const photo = await clCompress(file); await tick(sub, { photo }); }
+    catch { alert("Couldn't read that photo — try again."); }
+  };
+  const fmtT = iso => { try { return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: "America/Jamaica" }); } catch { return ""; } };
+  const dueLabel = hm => { const [h, m] = hm.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; };
+  const isToday = date === todayStr();
+  const taskStatus = (t) => { const done = t.subs.filter(sb => stateOf(sb)).length; const overdue = isToday && now > t.due && done < t.subs.length; return { done, total: t.subs.length, overdue, late: done < t.subs.length && !isToday }; };
+  const totals = cfg.reduce((a, t) => { const st = taskStatus(t); a.done += st.done; a.total += st.total; return a; }, { done: 0, total: 0 });
+  const summaryText = () => {
+    const lines = [`Terry's checklist – ${date}: ${totals.done}/${totals.total} done`];
+    cfg.forEach(t => { const missing = t.subs.filter(sb => !stateOf(sb)).map(sb => sb.text); if (missing.length) lines.push(`❌ ${t.title}: missing ${missing.join(", ")}`); else lines.push(`✅ ${t.title}`); });
+    return lines.join("\n");
+  };
+  const saveCfg = async (next) => { setCfg(next); await save("tpp-checklist-config", next); };
+
+  const subRow = (t, sb) => {
+    const st = stateOf(sb); const auto = sb.proof === "auto-in" || sb.proof === "auto-out" || sb.proof === "auto-eod";
+    return E("div", { key: sb.id, style: { padding: "8px 0", borderTop: `1px solid ${T.border}` } },
+      E("div", { style: { display: "flex", alignItems: "center", gap: 10 } },
+        E("div", { style: { width: 22, height: 22, borderRadius: 6, border: `2px solid ${st ? T.green : T.border}`, background: st ? T.green : "transparent", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, flexShrink: 0 } }, st ? "✓" : ""),
+        E("div", { style: { flex: 1, fontSize: 13, textDecoration: st ? "line-through" : "none", color: st ? T.muted : T.text } }, sb.text,
+          st && E("span", { style: { fontSize: 10, color: T.muted, marginLeft: 6 } }, `${fmtT(st.at)}${st.by ? " · " + st.by : ""}${auto ? " (auto)" : ""}`)),
+        !st && !auto && isToday && sb.proof === "none" && E(Btn, { onClick: () => tick(sb, {}), style: { padding: "5px 12px", fontSize: 12 } }, "Done"),
+        !st && !auto && isToday && sb.proof === "note" && E(Btn, { onClick: () => { setNoteFor(sb.id); setNoteTxt(""); }, style: { padding: "5px 12px", fontSize: 12 } }, "Done + note"),
+        !st && !auto && isToday && sb.proof === "photo" && E("label", { style: { background: T.blue, color: "#fff", borderRadius: 8, padding: "5px 12px", fontSize: 12, cursor: "pointer", fontWeight: 600 } }, "📷 Photo",
+          E("input", { type: "file", accept: "image/*", capture: "environment", style: { display: "none" }, onChange: e => { onPhoto(sb, e.target.files[0]); e.target.value = ""; } })),
+        !st && auto && E("span", { style: { fontSize: 10, color: T.muted } }, sb.proof === "auto-in" ? "ticks when you clock in" : sb.proof === "auto-out" ? "ticks when you clock out" : "ticks when EOD is submitted"),
+        st && !auto && isOwner && E("button", { onClick: () => untick(sb), style: { background: "none", border: "none", color: T.muted, cursor: "pointer", fontSize: 11 } }, "undo")),
+      st && st.note && E("div", { style: { fontSize: 12, color: T.muted, marginLeft: 32, marginTop: 3 } }, "“" + st.note + "”"),
+      st && st.photo && E("img", { src: st.photo, onClick: () => setZoom(st.photo), style: { height: 56, borderRadius: 6, marginLeft: 32, marginTop: 4, cursor: "pointer" } }),
+      noteFor === sb.id && E("div", { style: { display: "flex", gap: 6, marginTop: 6, marginLeft: 32 } },
+        E("input", { autoFocus: true, value: noteTxt, onChange: e => setNoteTxt(e.target.value), onKeyDown: e => { if (e.key === "Enter" && noteTxt.trim()) tick(sb, { note: noteTxt.trim() }); }, placeholder: "What did you do / find?", style: { ...iS, flex: 1 } }),
+        E(Btn, { onClick: () => { if (!noteTxt.trim()) { alert("Add a short note."); return; } tick(sb, { note: noteTxt.trim() }); } }, "Save")));
+  };
+
+  const todayView = E("div", null,
+    E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 8, flexWrap: "wrap" } },
+      E("div", { style: { fontSize: 13, color: T.muted } }, `${totals.done}/${totals.total} done`, isToday ? ` · now ${dueLabel(now)}` : ""),
+      isOwner && E("input", { type: "date", value: date, onChange: e => setDate(e.target.value || todayStr()), style: { ...iS, width: 150 } })),
+    E("div", { style: { height: 8, background: T.border, borderRadius: 4, marginBottom: 14, overflow: "hidden" } }, E("div", { style: { height: "100%", width: `${totals.total ? (100 * totals.done / totals.total) : 0}%`, background: T.green } })),
+    cfg.map(t => { const st = taskStatus(t); return E(Card, { key: t.id, style: { marginBottom: 10, borderLeft: `3px solid ${st.done === st.total ? T.green : st.overdue ? T.red : T.border}` } },
+      E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+        E("div", { style: { fontWeight: 700, fontSize: 14 } }, t.title),
+        E("div", { style: { fontSize: 11, color: st.overdue ? T.red : T.muted, fontWeight: st.overdue ? 700 : 400 } }, st.done === st.total ? "✓ complete" : st.overdue ? `OVERDUE · due ${dueLabel(t.due)}` : `due ${dueLabel(t.due)} · ${st.done}/${st.total}`)),
+      t.subs.map(sb => subRow(t, sb))); }),
+    isOwner && E("div", { style: { display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" } },
+      E(Btn, { onClick: () => window.open("https://wa.me/?text=" + encodeURIComponent(summaryText()), "_blank") }, "📲 Send summary on WhatsApp"),
+      E(Btn, { variant: "ghost", onClick: () => { try { navigator.clipboard.writeText(summaryText()); alert("Copied"); } catch { prompt("Copy:", summaryText()); } } }, "📋 Copy summary")));
+
+  const histView = E("div", null, hist.length === 0 ? E("div", { style: { color: T.muted, fontSize: 13 } }, "Loading…") :
+    hist.map(({ d, l }) => { const it = (l && l.items) || {}; const total = cfg.reduce((a, t) => a + t.subs.length, 0); const done = cfg.reduce((a, t) => a + t.subs.filter(sb => it[sb.id]).length, 0);
+      return E("div", { key: d, onClick: () => { setDate(d); setView("today"); }, style: { display: "flex", justifyContent: "space-between", padding: "10px 12px", background: T.card, borderRadius: 8, marginBottom: 6, cursor: "pointer", fontSize: 13 } },
+        E("span", null, d), E("span", { style: { color: !l ? T.muted : done === total ? T.green : T.amber, fontWeight: 600 } }, l ? `${done}/${total}` : "no activity")); }),
+    E("div", { style: { fontSize: 11, color: T.muted, marginTop: 8 } }, "Clock-in/out items count only on days you open them (they read from My Hours)."));
+
+  const move = (arr, i, d) => { const a = [...arr]; const j = i + d; if (j < 0 || j >= a.length) return a; [a[i], a[j]] = [a[j], a[i]]; return a; };
+  const editView = E("div", null,
+    E("div", { style: { fontSize: 12, color: T.muted, marginBottom: 10 } }, "Edit tasks, due times and proof. Proof: photo, note, none (just a tick), auto-in / auto-out (from clock in/out)."),
+    cfg.map((t, ti) => E(Card, { key: t.id, style: { marginBottom: 10 } },
+      E("div", { style: { display: "flex", gap: 6, marginBottom: 6 } },
+        E("input", { value: t.title, onChange: e => saveCfg(cfg.map((x, i) => i === ti ? { ...x, title: e.target.value } : x)), style: { ...iS, flex: 1, fontWeight: 700 } }),
+        E("input", { type: "time", value: t.due, onChange: e => saveCfg(cfg.map((x, i) => i === ti ? { ...x, due: e.target.value || x.due } : x)), style: { ...iS, width: 110 } }),
+        E("button", { onClick: () => saveCfg(move(cfg, ti, -1)), style: { background: "none", border: "none", cursor: "pointer", color: T.muted } }, "↑"),
+        E("button", { onClick: () => saveCfg(move(cfg, ti, 1)), style: { background: "none", border: "none", cursor: "pointer", color: T.muted } }, "↓"),
+        E("button", { onClick: () => { if (confirm(`Delete "${t.title}"?`)) saveCfg(cfg.filter((_, i) => i !== ti)); }, style: { background: "none", border: "none", cursor: "pointer", color: T.red } }, "✕")),
+      t.subs.map((sb, si) => E("div", { key: sb.id, style: { display: "flex", gap: 6, marginTop: 4 } },
+        E("input", { value: sb.text, onChange: e => saveCfg(cfg.map((x, i) => i === ti ? { ...x, subs: x.subs.map((y, k) => k === si ? { ...y, text: e.target.value } : y) } : x)), style: { ...iS, flex: 1 } }),
+        E("select", { value: sb.proof, onChange: e => saveCfg(cfg.map((x, i) => i === ti ? { ...x, subs: x.subs.map((y, k) => k === si ? { ...y, proof: e.target.value } : y) } : x)), style: { ...iS, width: 110 } },
+          ["none", "note", "photo", "auto-in", "auto-out", "auto-eod"].map(o => E("option", { key: o, value: o }, o))),
+        E("button", { onClick: () => saveCfg(cfg.map((x, i) => i === ti ? { ...x, subs: x.subs.filter((_, k) => k !== si) } : x)), style: { background: "none", border: "none", cursor: "pointer", color: T.red } }, "✕"))),
+      E("button", { onClick: () => saveCfg(cfg.map((x, i) => i === ti ? { ...x, subs: [...x.subs, { id: "s" + Date.now().toString(36), text: "New check", proof: "none" }] } : x)), style: { background: "none", border: "none", color: T.blue, fontSize: 12, cursor: "pointer", marginTop: 6 } }, "+ add check"))),
+    E(Btn, { variant: "ghost", onClick: () => saveCfg([...cfg, { id: "t" + Date.now().toString(36), title: "New task", due: "12:00", subs: [{ id: "s" + Date.now().toString(36), text: "New check", proof: "none" }] }]) }, "+ Add task"),
+    E(Btn, { variant: "ghost", style: { marginLeft: 8 }, onClick: () => { if (confirm("Reset to the original list?")) saveCfg(CL_DEFAULT); } }, "Reset"));
+
+  return E("div", { style: { maxWidth: 640, margin: "0 auto" } },
+    E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 10px" } }, "✅ Daily Checklist"),
+    isOwner && E("div", { style: { display: "flex", gap: 6, marginBottom: 12 } },
+      [["today", "Today"], ["history", "History"], ["edit", "Edit list"]].map(([id, lb]) => E(Btn, { key: id, variant: view === id ? "primary" : "ghost", onClick: () => setView(id), style: { padding: "5px 12px", fontSize: 12 } }, lb))),
+    view === "today" ? todayView : view === "history" ? histView : editView,
+    zoom && E("div", { onClick: () => setZoom(null), style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" } }, E("img", { src: zoom, style: { maxWidth: "95%", maxHeight: "95%" } })));
+}
+
+// Red banner on the staff screens when a checklist task is past its time.
+function ChecklistBanner({ onOpen }) {
+  const E = React.createElement;
+  const [late, setLate] = useState([]);
+  const check = async () => {
+    try {
+      const cfg = (await load("tpp-checklist-config")) || CL_DEFAULT; const d = todayStr(); const l = (await load(`tpp-checklist-${d}`)) || { items: {} };
+      const sh = await loadArr("tpp-shifts"); const jd = iso => { try { return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Jamaica",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(iso)); } catch { return ""; } };
+      const day = sh.filter(x => x.clockIn && jd(x.clockIn) === d); const now = clNowHM(); const eodOk = (await loadArr("tpp-eod")).some(e => e.date === d) || (await loadArr("tpp-eod-pending")).some(e => e.date === d);
+      const out = cfg.filter(t => now > t.due && t.subs.some(sb => !(l.items[sb.id] || (sb.proof === "auto-in" && day[0]) || (sb.proof === "auto-out" && day.some(y => y.clockOut)))));
+      setLate(out.map(t => t.title));
+    } catch {}
+  };
+  useEffect(() => { check(); const t = setInterval(check, 60000); return () => clearInterval(t); }, []);
+  if (!late.length) return null;
+  return E("div", { onClick: onOpen, style: { background: T.red, color: "#fff", padding: "8px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer", textAlign: "center" } }, `⚠️ Checklist overdue: ${late.join(", ")} — tap to open`);
 }
 
 // ── Root ──────────────────────────────────────────────────────────────────────
@@ -12668,6 +12887,19 @@ This clock-in will be flagged for management approval. Continue?`)) return;
     setShifts(prev=>prev.map(s=>s.id===clocked.id?{...s,lunchBack:new Date().toISOString()}:s));
     setClocked(prev=>({...prev,lunchBack:new Date().toISOString()}));
   };
+  const [bypass,setBypass]=useState(false);
+  const [bypassPin,setBypassPin]=useState("");
+  const [bypassErr,setBypassErr]=useState("");
+  const tryClockOut = async ()=>{
+    const d=todayStr();
+    let ok=false;
+    try{
+      const [fin,pend]=await Promise.all([loadArr("tpp-eod"),loadArr("tpp-eod-pending")]);
+      ok=fin.some(e=>e.date===d)||pend.some(e=>e.date===d);
+    }catch(e){ alert("Couldn't check whether today's EOD was submitted. Check your connection and try again."); return; }
+    if(ok){ await clockOut(); return; }
+    setBypass(true); setBypassPin(""); setBypassErr("");
+  };
   const clockOut = async ()=>{
     const all=await loadArr("tpp-shifts");
     const updated=all.map(s=>s.id===clocked.id?{...s,clockOut:new Date().toISOString()}:s);
@@ -12689,8 +12921,16 @@ This clock-in will be flagged for management approval. Continue?`)) return;
             E("div",{style:{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap"}},
               !clocked.lunchOut&&E(Btn,{variant:"ghost",onClick:lunchOut,style:{fontSize:12}},"🍽️ Lunch Out"),
               clocked.lunchOut&&!clocked.lunchBack&&E(Btn,{variant:"ghost",onClick:lunchBack,style:{fontSize:12}},"↩ Lunch Back"),
-              E(Btn,{variant:"danger",onClick:clockOut},"⏹ Clock Out")
-            )
+              E(Btn,{variant:"danger",onClick:tryClockOut},"⏹ Clock Out")
+            ),
+            bypass&&E("div",{style:{marginTop:12,padding:12,background:T.amberLt||"#FEF3C7",border:`1px solid ${T.amber}`,borderRadius:10,textAlign:"left"}},
+              E("div",{style:{fontSize:13,fontWeight:700,marginBottom:6}},"⚠️ Today's EOD hasn't been submitted"),
+              E("div",{style:{fontSize:12,color:T.muted,marginBottom:8}},"Submit your EOD first (EOD tab), then clock out. Only the owner can override this with her PIN."),
+              E("div",{style:{display:"flex",gap:6}},
+                E("input",{type:"password",inputMode:"numeric",value:bypassPin,onChange:e=>{setBypassPin(e.target.value);setBypassErr("");},placeholder:"Owner PIN to override",style:{...iS,flex:1}}),
+                E(Btn,{variant:"danger",onClick:async()=>{ if(bypassPin===OWNER_PIN){ setBypass(false); await clockOut(); } else setBypassErr("Wrong PIN"); }},"Override"),
+                E(Btn,{variant:"ghost",onClick:()=>setBypass(false)},"Cancel")),
+              bypassErr&&E("div",{style:{color:T.red,fontSize:12,marginTop:4}},bypassErr))
           )
         : E(Btn,{onClick:clockIn},"▶ Clock In")
     ),
