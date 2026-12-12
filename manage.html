@@ -11,7 +11,7 @@
           var sp0 = document.getElementById('tpp-splash'); if (sp0) sp0.remove();
           var box = document.getElementById('tpp-boot-err');
           if (!box) { box = document.createElement('div'); box.id = 'tpp-boot-err'; box.style.cssText = 'font-family:sans-serif;padding:24px;max-width:520px;margin:30px auto;color:#111;line-height:1.5'; document.body && document.body.appendChild(box); }
-          if (box) box.innerHTML = '<div style="font-size:22px;font-weight:800;margin-bottom:8px">The Phone Plug couldn\u2019t start</div><div style="font-size:14px;margin-bottom:10px">Please take a screenshot of this and send it to support.</div><pre style="white-space:pre-wrap;background:#f3f4f6;padding:12px;border-radius:8px;font-size:12px">' + String(msg).replace(/</g,'&lt;') + '</pre><button onclick="location.reload()" style="padding:10px 18px;font-size:15px;border-radius:8px;border:0;background:#1a56db;color:#fff;font-weight:700">Reload</button>';
+          if (box) box.innerHTML = '<div style="font-size:22px;font-weight:800;margin-bottom:8px">The Phone Plug couldn\u2019t start</div><div style="font-size:14px;margin-bottom:10px">Please take a screenshot of this and send it to support.</div><pre style="white-space:pre-wrap;background:#f3f4f6;padding:12px;border-radius:8px;font-size:12px">' + String(msg).replace(/</g,'&lt;') + '</pre><button onclick="location.reload()" style="padding:10px 18px;font-size:15px;border-radius:8px;border:0;background:#0e88bd;color:#fff;font-weight:700">Reload</button>';
         } catch(e) {}
       }
       var lastErr = '';
@@ -39,7 +39,7 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/logo.png">
   <title>The Phone Plug — Business Dashboard</title>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap"></noscript>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"></noscript>
   <script type="text/plain" id="tpp-init">
     firebase.initializeApp({
       apiKey: "AIzaSyB6WlaYxrA2eEYUztSOYs5HiLD9PTOswlQ",
@@ -357,8 +357,8 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const STATUSES = [{
   id: "received",
   label: "Received",
-  color: "#1A56DB",
-  bg: "#EFF4FF"
+  color: "#0e88bd",
+  bg: "#eaf6fb"
 }, {
   id: "diagnosing",
   label: "Diagnosing",
@@ -928,29 +928,30 @@ const LOGO_SRC = "data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BS
 
 // ── Design Tokens ─────────────────────────────────────────────────────────────
 const T = {
-  bg: "#F8F9FB",
+  bg: "#f3f6fa",
   card: "#FFFFFF",
-  border: "#E5E7EB",
-  blue: "#1A56DB",
-  blueD: "#1448C7",
-  blueLt: "#EFF4FF",
-  black: "#0A0A0A",
-  text: "#111827",
-  muted: "#6B7280",
-  muted2: "#9CA3AF",
+  border: "rgba(15,23,42,0.09)",
+  blue: "#0e88bd",
+  blueD: "#0a6f9c",
+  blueLt: "#eaf6fb",
+  black: "#080c10",
+  text: "#0f172a",
+  muted: "#64748b",
+  muted2: "#94a3b8",
   green: "#059669",
-  greenLt: "#ECFDF5",
-  red: "#DC2626",
-  redLt: "#FEF2F2",
-  amber: "#D97706",
-  amberLt: "#FFFBEB"
+  greenLt: "#ecfdf5",
+  red: "#dc2626",
+  redLt: "#fef2f2",
+  amber: "#d97706",
+  amberLt: "#fffbeb"
 };
+const GRAD = "linear-gradient(135deg,#22c2f2,#0e88bd)";
 const iS = {
   width: "100%",
-  background: "#FFFFFF",
-  border: "1.5px solid #E5E7EB",
-  borderRadius: 8,
-  padding: "10px 13px",
+  background: "#f8fafc",
+  border: "1.5px solid rgba(15,23,42,0.09)",
+  borderRadius: 10,
+  padding: "11px 14px",
   color: T.text,
   fontSize: 14,
   fontFamily: "inherit",
@@ -995,14 +996,15 @@ const Btn = ({
 }) => {
   const v = {
     primary: {
-      background: T.blue,
+      background: GRAD,
       color: "#FFF",
-      border: "none"
+      border: "none",
+      boxShadow: "0 8px 20px -8px rgba(14,136,189,0.55)"
     },
     ghost: {
-      background: "#F3F4F6",
+      background: "#FFFFFF",
       color: T.text,
-      border: "1.5px solid #E5E7EB"
+      border: "1.5px solid rgba(15,23,42,0.09)"
     },
     green: {
       background: T.greenLt,
@@ -1023,7 +1025,7 @@ const Btn = ({
   return /*#__PURE__*/React.createElement("button", _extends({}, p, {
     style: {
       padding: "10px 18px",
-      borderRadius: 8,
+      borderRadius: 11,
       fontWeight: 700,
       fontSize: 13,
       cursor: "pointer",
@@ -1051,11 +1053,9 @@ const Field = ({
 }, label && /*#__PURE__*/React.createElement("label", {
   style: {
     display: "block",
-    fontSize: 10.5,
-    fontWeight: 700,
+    fontSize: 12.5,
+    fontWeight: 600,
     color: T.muted,
-    textTransform: "uppercase",
-    letterSpacing: "0.8px",
     marginBottom: 6
   }
 }, label, required && /*#__PURE__*/React.createElement("span", {
@@ -1082,9 +1082,9 @@ const Card = ({
   style: {
     background: T.card,
     border: `1px solid ${T.border}`,
-    borderRadius: 12,
-    padding: 20,
-    boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+    borderRadius: 18,
+    padding: 22,
+    boxShadow: "0 1px 2px rgba(15,23,42,0.04), 0 18px 40px -22px rgba(15,23,42,0.16)",
     ...s
   }
 }, children);
@@ -1092,12 +1092,12 @@ const ST = ({
   children
 }) => /*#__PURE__*/React.createElement("div", {
   style: {
-    fontFamily: "'Syne',sans-serif",
-    fontSize: 10.5,
-    fontWeight: 800,
+    fontFamily: "'Space Grotesk',sans-serif",
+    fontSize: 11,
+    fontWeight: 700,
     color: T.blue,
     textTransform: "uppercase",
-    letterSpacing: "1px",
+    letterSpacing: "0.07em",
     marginBottom: 16
   }
 }, children);
@@ -1119,14 +1119,16 @@ const StatCard = ({
   style: {
     background: T.card,
     border: `1px solid ${T.border}`,
-    borderRadius: 12,
-    padding: "16px 20px"
+    borderRadius: 16,
+    padding: "18px 20px",
+    boxShadow: "0 1px 2px rgba(15,23,42,0.04), 0 14px 30px -20px rgba(15,23,42,0.14)"
   }
 }, /*#__PURE__*/React.createElement("div", {
   style: {
-    fontFamily: "'Syne',sans-serif",
-    fontSize: 26,
-    fontWeight: 800,
+    fontFamily: "'Space Grotesk',sans-serif",
+    fontSize: 28,
+    fontWeight: 700,
+    letterSpacing: "-0.02em",
     color: color || T.blue,
     lineHeight: 1
   }
@@ -1208,7 +1210,7 @@ function PinModal({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 16,
       marginBottom: 6
@@ -1560,7 +1562,7 @@ function NewTicketForm({
     const toggleIssue = issue => set("selectedIssues", issues.includes(issue) ? issues.filter(i => i !== issue) : [...issues, issue]);
     return h("div", { style: { maxWidth: 700 } },
       h(StepBar, { current: 0 }),
-      h("h2", { style: { fontFamily: "'Syne',sans-serif", fontSize: 20, fontWeight: 800, color: T.text, margin: "0 0 16px" } }, "⚡ Quick Repair"),
+      h("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontSize: 20, fontWeight: 800, color: T.text, margin: "0 0 16px" } }, "⚡ Quick Repair"),
       h(Card, { style: { marginBottom: 14 } }, h(ST, null, "Customer"),
         h(R2, null,
           h(Field, { label: "Full Name", required: true, error: err.customerName }, h(Input, { error: !!err.customerName, placeholder: "e.g. Marcus Brown", value: form.customerName, onChange: e => set("customerName", e.target.value) })),
@@ -1601,7 +1603,7 @@ function NewTicketForm({
     current: 0
   }), /*#__PURE__*/React.createElement("h2", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.text,
@@ -1830,7 +1832,7 @@ function NewTicketForm({
     }
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 18,
       color: T.blue
@@ -2026,7 +2028,7 @@ function RepairDashboard({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 24,
       fontWeight: 800,
       color: s.c
@@ -2114,7 +2116,7 @@ function RepairDashboard({
     onMouseLeave: e => e.currentTarget.style.background = "transparent"
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 12,
       fontWeight: 800,
       color: T.blue
@@ -2586,7 +2588,7 @@ function TicketDetail({
   editModal && /*#__PURE__*/React.createElement("div", { style:{ position:"fixed", inset:0, background:"rgba(0,0,0,0.5)", zIndex:1000, display:"flex", alignItems:"center", justifyContent:"center", padding:20, overflowY:"auto" } },
     /*#__PURE__*/React.createElement("div", { style:{ background:"#fff", borderRadius:16, padding:24, maxWidth:600, width:"100%", maxHeight:"90vh", overflowY:"auto" } },
       /*#__PURE__*/React.createElement("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16 } },
-        /*#__PURE__*/React.createElement("div", { style:{ fontFamily:"'Syne',sans-serif", fontWeight:800, fontSize:18 } }, "✏️ Edit Ticket — ", ticket.id),
+        /*#__PURE__*/React.createElement("div", { style:{ fontFamily:"'Space Grotesk',sans-serif", fontWeight:800, fontSize:18 } }, "✏️ Edit Ticket — ", ticket.id),
         /*#__PURE__*/React.createElement("button", { onClick:()=>setEditModal(false), style:{ background:"none", border:"none", fontSize:20, cursor:"pointer" } }, "✕")
       ),
       /*#__PURE__*/React.createElement(ST, null, "Customer"),
@@ -2625,7 +2627,7 @@ function TicketDetail({
   showPartsModal && /*#__PURE__*/React.createElement("div", {
     style: { position:"fixed", inset:0, background:"rgba(0,0,0,0.5)", zIndex:1000, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }
   }, /*#__PURE__*/React.createElement("div", { style:{ background:"#fff", borderRadius:16, padding:24, maxWidth:480, width:"100%", maxHeight:"80vh", overflowY:"auto" } },
-    /*#__PURE__*/React.createElement("div", { style:{ fontFamily:"'Syne',sans-serif", fontWeight:800, fontSize:18, marginBottom:4 } }, "🔧 Log Parts Used"),
+    /*#__PURE__*/React.createElement("div", { style:{ fontFamily:"'Space Grotesk',sans-serif", fontWeight:800, fontSize:18, marginBottom:4 } }, "🔧 Log Parts Used"),
     /*#__PURE__*/React.createElement("div", { style:{ fontSize:13, color:T.muted, marginBottom:16 } }, pendingStatus ? "Log all parts used before marking as Ready for Pickup. Stock will be deducted automatically." : "Add or fix parts any time. Stock and costs update once, when you save."),
     /*#__PURE__*/React.createElement("div", { style:{ display:"flex", gap:8, marginBottom:8 } },
       /*#__PURE__*/React.createElement(Input, { placeholder:"Search parts catalog...", value:partSearch, onChange:e=>searchParts(e.target.value), onKeyDown:e=>{ if(e.key==="Enter"){ e.preventDefault(); if(partSearchResults[0]) addPart(partSearchResults[0]); } } }),
@@ -2693,7 +2695,7 @@ function TicketDetail({
     style: { position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:9999,display:"flex",alignItems:"center",justifyContent:"center",padding:20 }
   }, /*#__PURE__*/React.createElement("div", { style:{background:"#fff",borderRadius:16,padding:28,maxWidth:400,width:"100%",boxShadow:"0 20px 60px rgba(0,0,0,0.2)"} },
     /*#__PURE__*/React.createElement("div", { style:{fontSize:28,textAlign:"center",marginBottom:8} }, "⛔"),
-    /*#__PURE__*/React.createElement("div", { style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18,textAlign:"center",color:"#DC2626",marginBottom:4} }, "Cancel Ticket"),
+    /*#__PURE__*/React.createElement("div", { style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18,textAlign:"center",color:"#DC2626",marginBottom:4} }, "Cancel Ticket"),
     /*#__PURE__*/React.createElement("div", { style:{fontSize:13,color:T.muted,textAlign:"center",marginBottom:18} }, "This requires owner PIN. The ticket will be marked Cancelled and kept for records."),
     /*#__PURE__*/React.createElement("div", { style:{marginBottom:12} },
       /*#__PURE__*/React.createElement("label", { style:{fontSize:12,fontWeight:700,color:T.muted,display:"block",marginBottom:4} }, "Reason for Cancellation"),
@@ -2745,7 +2747,7 @@ function TicketDetail({
     }
   }, "\u2190"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 22,
       color: T.blue
@@ -3313,7 +3315,7 @@ function RepairManager({ isOwner }) {
     editingBooking && React.createElement("div", { style:{ position:"fixed", inset:0, background:"rgba(0,0,0,0.5)", zIndex:1000, display:"flex", alignItems:"center", justifyContent:"center", padding:20 } },
       React.createElement("div", { style:{ background:"#fff", borderRadius:16, padding:24, maxWidth:560, width:"100%", maxHeight:"85vh", overflowY:"auto" } },
         React.createElement("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16 } },
-          React.createElement("div", { style:{ fontFamily:"'Syne',sans-serif", fontWeight:800, fontSize:18 } }, "✏️ Edit Booking"),
+          React.createElement("div", { style:{ fontFamily:"'Space Grotesk',sans-serif", fontWeight:800, fontSize:18 } }, "✏️ Edit Booking"),
           React.createElement("button", { onClick:()=>setEditingBooking(null), style:{ background:"none", border:"none", fontSize:20, cursor:"pointer", color:T.muted } }, "✕")
         ),
         React.createElement("div", { style:{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 } },
@@ -3525,7 +3527,7 @@ function EodForm({
     }
   }, "\u2705"), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.green
@@ -3545,7 +3547,7 @@ function EodForm({
     }
   }, /*#__PURE__*/React.createElement("h2", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.text,
@@ -3724,7 +3726,7 @@ function EodForm({
     }
   }, "Today's Total Revenue"), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 32,
       fontWeight: 800,
       color: T.green
@@ -3839,7 +3841,7 @@ function ExpenseForm({
     }
   }, "\u2705"), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.green
@@ -3856,7 +3858,7 @@ function ExpenseForm({
     }
   }, /*#__PURE__*/React.createElement("h2", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.text,
@@ -3938,11 +3940,11 @@ function RentalIncomeForm({ user, onDone }) {
   });
   if (saved) return E("div", { style: { textAlign: "center", padding: "60px 20px" } },
     E("div", { style: { fontSize: 56, marginBottom: 16 } }, "🏠"),
-    E("div", { style: { fontFamily: "'Syne',sans-serif", fontSize: 20, fontWeight: 800, color: T.green } }, "Rental Payment Logged!")
+    E("div", { style: { fontFamily: "'Space Grotesk',sans-serif", fontSize: 20, fontWeight: 800, color: T.green } }, "Rental Payment Logged!")
   );
   return E("div", { style: { maxWidth: 460, margin: "0 auto" } },
     E("div", { style: { marginBottom: 20 } },
-      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontSize: 20, fontWeight: 800, color: T.text, margin: 0 } }, "🏠 Log Rental Income")
+      E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontSize: 20, fontWeight: 800, color: T.text, margin: 0 } }, "🏠 Log Rental Income")
     ),
     E(Card, null,
       E(R2, null,
@@ -4011,7 +4013,7 @@ function DepositForm({
     }
   }, "\uD83C\uDFE6"), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.green
@@ -4028,7 +4030,7 @@ function DepositForm({
     }
   }, /*#__PURE__*/React.createElement("h2", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.text,
@@ -4146,7 +4148,7 @@ function StaffManager() {
     }
   }, /*#__PURE__*/React.createElement("h2", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.text,
@@ -4218,7 +4220,7 @@ function StaffManager() {
   }, /*#__PURE__*/React.createElement("div", {
     style: { display: "flex", alignItems: "center", gap: 12 }
   }, /*#__PURE__*/React.createElement("div", {
-    style: { width: 36, height: 36, borderRadius: "50%", background: T.blueLt, border: `1px solid ${T.blue}40`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Syne',sans-serif", fontWeight: 800, color: T.blue }
+    style: { width: 36, height: 36, borderRadius: "50%", background: T.blueLt, border: `1px solid ${T.blue}40`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, color: T.blue }
   }, s.name[0].toUpperCase()), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", { style: { fontSize: 13, fontWeight: 700 } }, s.name), /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: T.muted, display: "flex", alignItems: "center", gap: 6 } },
     s.role, " · PIN: ", revealedPin === i ? (s.pin || "not set") : (s.pin ? "•".repeat(s.pin.length) : "not set"),
     s.pin && /*#__PURE__*/React.createElement("button", { onClick: () => setRevealedPin(revealedPin === i ? null : i), style: { background: "none", border: "none", color: T.blue, cursor: "pointer", fontSize: 11, padding: 0, textDecoration: "underline" } }, revealedPin === i ? "hide" : "show")
@@ -4501,7 +4503,7 @@ Return ONLY a JSON array of objects like: [{"description":"S20 Ultra 128GB Black
   const taxOk = parseFloat(taxRate) >= 0;
 
   if (stage === "upload") return /*#__PURE__*/React.createElement("div", { style:{maxWidth:560} },
-    /*#__PURE__*/React.createElement("h2", { style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,marginBottom:4} }, "📄 Import from Invoice"),
+    /*#__PURE__*/React.createElement("h2", { style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,marginBottom:4} }, "📄 Import from Invoice"),
     /*#__PURE__*/React.createElement("p", { style:{color:T.muted,fontSize:13,marginBottom:20} }, "Upload an eBay or supplier invoice (PDF or image). AI will extract phone details automatically."),
     /*#__PURE__*/React.createElement(Card, { style:{marginBottom:14} },
       /*#__PURE__*/React.createElement("div", { style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom: showKeyInput ? 12 : 0} },
@@ -4556,7 +4558,7 @@ Return ONLY a JSON array of objects like: [{"description":"S20 Ultra 128GB Black
             style:{background:"none",border:"none",cursor:"pointer",color:T.red,fontWeight:700,fontSize:18,lineHeight:1}
           }, "✕"),
           /*#__PURE__*/React.createElement("label", {
-            style:{fontSize:12,fontWeight:700,color:T.blue,cursor:"pointer",background:"#EFF4FF",border:`1px solid ${T.blue}`,borderRadius:8,padding:"6px 12px",whiteSpace:"nowrap"}
+            style:{fontSize:12,fontWeight:700,color:T.blue,cursor:"pointer",background:"#eaf6fb",border:`1px solid ${T.blue}`,borderRadius:8,padding:"6px 12px",whiteSpace:"nowrap"}
           },
             imeiListFile ? "Replace" : "📷 Upload",
             /*#__PURE__*/React.createElement("input", {
@@ -4622,7 +4624,7 @@ Return ONLY a JSON array of objects like: [{"description":"S20 Ultra 128GB Black
   if (stage === "reviewing") return /*#__PURE__*/React.createElement("div", { style:{maxWidth:760} },
     /*#__PURE__*/React.createElement("div", { style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16} },
       /*#__PURE__*/React.createElement("div", null,
-        /*#__PURE__*/React.createElement("h2", { style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0} }, `Review Extracted Phones (${phones.length})`),
+        /*#__PURE__*/React.createElement("h2", { style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0} }, `Review Extracted Phones (${phones.length})`),
         /*#__PURE__*/React.createElement("p", { style:{color:T.muted,fontSize:13,marginTop:4} }, "Check all fields, upload IMEI screenshots or enter manually, then submit.")
       ),
       /*#__PURE__*/React.createElement(Btn, { onClick:submitAll, variant:"green" }, `✅ Submit All (${phones.length})`)
@@ -4646,7 +4648,7 @@ Return ONLY a JSON array of objects like: [{"description":"S20 Ultra 128GB Black
         ))
       ),
       /*#__PURE__*/React.createElement("div", { style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14} },
-        /*#__PURE__*/React.createElement("div", { style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:15,color:T.blue} }, `Phone ${i+1}: ${p.make||""} ${p.model||""}`),
+        /*#__PURE__*/React.createElement("div", { style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:15,color:T.blue} }, `Phone ${i+1}: ${p.make||""} ${p.model||""}`),
         /*#__PURE__*/React.createElement("button", { onClick:()=>removePhone(i), style:{background:"none",border:"none",cursor:"pointer",color:T.red,fontWeight:700,fontSize:15} }, "✕ Remove")
       ),
       /*#__PURE__*/React.createElement("div", { style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10} },
@@ -4672,7 +4674,7 @@ Return ONLY a JSON array of objects like: [{"description":"S20 Ultra 128GB Black
           IMEI_CATEGORIES.map(c => /*#__PURE__*/React.createElement("option", { key:c, value:c }, c))
         )
       ),
-      /*#__PURE__*/React.createElement("div", { style:{background:"#EFF4FF",border:`1.5px solid ${T.blue}`,borderRadius:10,padding:"12px 14px"} },
+      /*#__PURE__*/React.createElement("div", { style:{background:"#eaf6fb",border:`1.5px solid ${T.blue}`,borderRadius:10,padding:"12px 14px"} },
         /*#__PURE__*/React.createElement("div", { style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8} },
           /*#__PURE__*/React.createElement("label", { style:{fontSize:12,fontWeight:700,color:T.blue} }, "📱 IMEI Number *"),
           /*#__PURE__*/React.createElement("div", { style:{display:"flex",alignItems:"center",gap:8} },
@@ -4707,7 +4709,7 @@ Return ONLY a JSON array of objects like: [{"description":"S20 Ultra 128GB Black
 
   return /*#__PURE__*/React.createElement("div", { style:{textAlign:"center",padding:"60px 20px"} },
     /*#__PURE__*/React.createElement("div", { style:{fontSize:48,marginBottom:12} }, "💾"),
-    /*#__PURE__*/React.createElement("div", { style:{fontFamily:"'Syne',sans-serif",fontWeight:800,color:T.green} }, "Creating Purchase Order...")
+    /*#__PURE__*/React.createElement("div", { style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,color:T.green} }, "Creating Purchase Order...")
   );
 }
 
@@ -4779,7 +4781,7 @@ function PhoneForm({
     }
   }, "\uD83D\uDCF1"), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.green
@@ -4795,7 +4797,7 @@ function PhoneForm({
     }
   }, /*#__PURE__*/React.createElement("h2", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.text,
@@ -5081,7 +5083,7 @@ function PhoneInventory({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 16,
       marginBottom: 6
@@ -5195,7 +5197,7 @@ function PhoneInventory({
       }
     }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: {
-        fontFamily: "'Syne',sans-serif",
+        fontFamily: "'Space Grotesk',sans-serif",
         fontWeight: 800,
         fontSize: 15
       }
@@ -5790,7 +5792,7 @@ function OwnerDashboard({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 18,
       color: T.text
@@ -6436,9 +6438,9 @@ function Login({
       fontSize: 32,
       marginBottom: 8
     }
-  }, "\uD83D\uDD10"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NavIcon, { id: "lock", size: 26 })), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 18,
       color: T.text
@@ -6524,7 +6526,7 @@ function Login({
     }
   }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 20,
       color: "#FFFFFF",
@@ -6579,7 +6581,7 @@ function Login({
       fontSize: 36,
       marginBottom: 12
     }
-  }, "\uD83C\uDFEA"), /*#__PURE__*/React.createElement("div", null, "No staff set up yet."), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("div", null, "No staff set up yet."), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
       marginTop: 6
@@ -6612,8 +6614,8 @@ function Login({
       transition: "all 0.2s"
     },
     onMouseEnter: e => {
-      e.currentTarget.style.background = "rgba(26,86,219,0.2)";
-      e.currentTarget.style.borderColor = "rgba(26,86,219,0.5)";
+      e.currentTarget.style.background = "rgba(14,136,189,0.2)";
+      e.currentTarget.style.borderColor = "rgba(14,136,189,0.5)";
     },
     onMouseLeave: e => {
       e.currentTarget.style.background = "rgba(255,255,255,0.05)";
@@ -6624,11 +6626,11 @@ function Login({
       width: 40,
       height: 40,
       borderRadius: "50%",
-      background: "rgba(26,86,219,0.3)",
+      background: "rgba(14,136,189,0.3)",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 18,
       color: "#60A5FA",
@@ -6636,7 +6638,7 @@ function Login({
     }
   }, s.name[0].toUpperCase()), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 15,
       color: "#FFFFFF"
@@ -6687,22 +6689,22 @@ function Login({
     }
   }, [{
     id: "staffList",
-    icon: "🏪",
+    icon: "customers",
     label: "Staff",
     desc: "EOD, expenses & deposits"
   }, {
     id: "dadPin",
-    icon: "👨",
+    icon: "staff",
     label: "Management",
     desc: "EOD, expenses & deposits"
   }, {
     id: "technicianPin",
-    icon: "🔧",
+    icon: "repairs",
     label: "Technician",
     desc: "Repair tickets only"
   }, {
     id: "ownerPin",
-    icon: "👑",
+    icon: "dashboard",
     label: "Owner",
     desc: "Full access & dashboard"
   }].map(r => /*#__PURE__*/React.createElement("button", {
@@ -6722,8 +6724,8 @@ function Login({
       transition: "all 0.2s"
     },
     onMouseEnter: e => {
-      e.currentTarget.style.background = "rgba(26,86,219,0.15)";
-      e.currentTarget.style.borderColor = "rgba(26,86,219,0.4)";
+      e.currentTarget.style.background = "rgba(14,136,189,0.15)";
+      e.currentTarget.style.borderColor = "rgba(14,136,189,0.4)";
     },
     onMouseLeave: e => {
       e.currentTarget.style.background = "rgba(255,255,255,0.05)";
@@ -6733,9 +6735,9 @@ function Login({
     style: {
       fontSize: 26
     }
-  }, r.icon), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NavIcon, { id: r.icon, size: 22 })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 15,
       color: "#FFFFFF"
@@ -7364,7 +7366,7 @@ function InvoicesTab() {
   // ── Editor ──
   if (inv) return E("div", { style: { maxWidth: 760, margin: "0 auto" } },
     E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 8 } },
-      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "🧾 Pro Forma ", inv.id),
+      E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "🧾 Pro Forma ", inv.id),
       E("button", { onClick: () => { setInv(null); setIsNew(false); }, style: { background: "none", border: "none", color: T.blue, fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0 } }, "← All invoices")),
     E(Card, { style: { marginBottom: 14 } },
       E(ST, null, "Details"),
@@ -7423,7 +7425,7 @@ function InvoicesTab() {
   const badge = s => ({ Draft: ["#F3F4F6", "#374151"], Sent: [T.blueLt, T.blue], Accepted: [T.greenLt, T.green], Expired: [T.redLt, T.red] }[s] || ["#F3F4F6", "#374151"]);
   return E("div", { style: { maxWidth: 760, margin: "0 auto" } },
     E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 } },
-      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "🧾 Pro Forma Invoices"),
+      E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "🧾 Pro Forma Invoices"),
       E(Btn, { onClick: () => { setInv(newInvoice(list)); setIsNew(true); } }, "+ New invoice")),
     E("div", { style: { display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap", alignItems: "center" } },
       [["active", "Active"], ["archived", "Archived"]].map(([k, l]) => E(Btn, { key: k, variant: filter === k ? "primary" : "ghost", style: { fontSize: 12, padding: "6px 12px" }, onClick: () => setFilter(k) }, `${l} (${list.filter(i => k === "archived" ? i.archived : !i.archived).length})`)),
@@ -7773,7 +7775,7 @@ function BarcodeScanner({onDetected,onClose}){
     };
   },[]);
   return E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.85)",zIndex:2000,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:16,padding:20}},
-    E("div",{style:{color:"#fff",fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18}},"📷 Scan Barcode"),
+    E("div",{style:{color:"#fff",fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18}},"📷 Scan Barcode"),
     !error&&E("video",{ref:videoRef,autoPlay:true,playsInline:true,muted:true,style:{width:"100%",maxWidth:360,borderRadius:12,border:"3px solid "+T.blue}}),
     error&&E("div",{style:{color:T.amber,fontSize:13,textAlign:"center",maxWidth:320}},error),
     E("div",{style:{display:"flex",gap:8,width:"100%",maxWidth:360}},
@@ -8052,6 +8054,21 @@ const suggestParentModel = (catalog, line) => {
 };
 // Match for a PO line that respects case parents: an exact model under the case restocks it; a model the case
 // doesn't have yet becomes "add as new model" — never a fuzzy guess onto a different phone model (S23 Ultra vs S21 Ultra).
+// Searchable catalog lookup used by the PO line form and Receive Stock: every word must appear in the name, variant,
+// parent name, SKU or barcode. Works for every category, not just cases.
+const catalogSearch = (catalog, q, limit = 15, opts = {}) => {
+  const terms = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  const out = [];
+  for (const p of (catalog || [])) {
+    if (opts.skipImei && isImeiCategory(p.category)) continue;
+    const hay = [p.name, p.variant, p.parentName, p.sku, p.barcode, p.category].filter(Boolean).join(" ").toLowerCase();
+    if (terms.every(t => hay.includes(t))) { out.push(p); if (out.length >= 80) break; }
+  }
+  const q0 = terms.join(" ");
+  out.sort((a, b) => ((String(b.name || "").toLowerCase().startsWith(q0) ? 1 : 0) - (String(a.name || "").toLowerCase().startsWith(q0) ? 1 : 0)) || String(a.name || "").length - String(b.name || "").length);
+  return out.slice(0, limit);
+};
 const suggestLineTarget = (catalog, line) => {
   const pm = suggestParentModel(catalog, line);
   if (pm) {
@@ -8880,7 +8897,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
       // Email modal
       emailModal&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
         E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:400,width:"100%"}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17,marginBottom:12}},"📧 Send Receipt"),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:17,marginBottom:12}},"📧 Send Receipt"),
           E(Field,{label:"Send to email"},E(Input,{type:"email",value:emailModal.email,onChange:e=>setEmailModal(prev=>({...prev,email:e.target.value})),placeholder:"Email address"})),
           E("label",{style:{display:"flex",alignItems:"center",gap:8,fontSize:13,fontWeight:600,margin:"4px 0 12px",cursor:"pointer"}},E("input",{type:"checkbox",checked:!!emailModal.attach,onChange:e=>setEmailModal(prev=>({...prev,attach:e.target.checked}))}),"📎 Attach a PDF copy of this receipt"),
           E("div",{style:{fontSize:12,color:T.muted,marginBottom:12}},"You can change this email — it won't update the customer record."),
@@ -8893,13 +8910,13 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
       // Order notice email modal
       wvModal&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
         E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:420,width:"100%"}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17,marginBottom:6}},"🛡️ Void warranty"),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:17,marginBottom:6}},"🛡️ Void warranty"),
           E("div",{style:{fontSize:12,color:T.muted,marginBottom:12,lineHeight:1.5}},`Receipt ${wvModal.sale.id}. The receipt is marked “warranty voided”, the reason is saved with your name and the date, and any reprint of the receipt carries the notice. Returns/exchanges on it will show a warning. You can restore it later if needed.`),
           E(Field,{label:"Reason (required)"},E("textarea",{value:wvModal.reason,onChange:e=>setWvModal(p=>({...p,reason:e.target.value})),rows:3,placeholder:"e.g. Water damage / screen cracked by customer / tampered seal…",style:{...iS,width:"100%",resize:"vertical"}})),
           E("div",{style:{display:"flex",gap:8,marginTop:8}},E(Btn,{variant:"danger",onClick:saveWarrantyVoid},"Void warranty"),E(Btn,{variant:"ghost",onClick:()=>setWvModal(null)},"Cancel")))),
       trackModal&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
         E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:420,width:"100%",maxHeight:"90vh",overflowY:"auto"}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17,marginBottom:12}},"🚚 Send Tracking Info"),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:17,marginBottom:12}},"🚚 Send Tracking Info"),
           E(Field,{label:"Send to email"},E(Input,{type:"email",value:trackModal.email,onChange:e=>setTrackModal(p=>({...p,email:e.target.value})),placeholder:"Email address"})),
           E(Field,{label:"Courier"},E(Sel,{value:trackModal.courier,onChange:e=>{const c=TRACKING_COURIERS.find(x=>x.name===e.target.value);setTrackModal(p=>({...p,courier:e.target.value,link:c?c.link:"",customCourier:""}));}},TRACKING_COURIERS.map(c=>E("option",{key:c.name,value:c.name},c.name)))),
           trackModal.courier==="Other"&&E(Field,{label:"Courier name"},E(Input,{value:trackModal.customCourier||"",onChange:e=>setTrackModal(p=>({...p,customCourier:e.target.value}))})),
@@ -8928,7 +8945,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
       ),
       orderEmailModal&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
         E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:400,width:"100%"}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17,marginBottom:12}},"📦 Send Order Notice"),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:17,marginBottom:12}},"📦 Send Order Notice"),
           E(Field,{label:"Send to email"},E(Input,{type:"email",value:orderEmailModal.email,onChange:e=>setOrderEmailModal(prev=>({...prev,email:e.target.value})),placeholder:"Email address"})),
           E("div",{style:{fontSize:12,color:T.muted,marginBottom:12}},"Same order details as the receipt, with shipping/pickup policy instead of warranty."),
           E("div",{style:{display:"flex",gap:8}},
@@ -8998,7 +9015,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
 
     return E("div",{style:{maxWidth:640,margin:"0 auto"}},
       E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
-        E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"📋 Sales History"),
+        E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"📋 Sales History"),
         E("div",{style:{display:"flex",alignItems:"center",gap:10}},
           E("label",{style:{fontSize:12,color:T.muted,display:"flex",alignItems:"center",gap:4,cursor:"pointer"}},E("input",{type:"checkbox",checked:showVoided,onChange:e=>setShowVoided(e.target.checked)})," Show voided"),
           E("button",{onClick:()=>setView("pos"),style:{background:"none",border:"none",color:T.blue,fontWeight:700,fontSize:13,cursor:"pointer",padding:0}},"← POS")
@@ -9024,7 +9041,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
   // ── Services view ─────────────────────────────────────────────────────────────
   if(view==="services")return E("div",{style:{maxWidth:600,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"🔧 Services"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"🔧 Services"),
       E("div",{style:{display:"flex",gap:12,alignItems:"center"}},
         isOwnerUser&&!svcEdit&&E("button",{onClick:()=>{setSvcDraft(services.map(x=>({...x})));setSvcEdit(true);},style:{background:"none",border:"none",color:T.blue,fontWeight:700,fontSize:13,cursor:"pointer",padding:0}},"✏️ Edit services"),
         E("button",{onClick:()=>{setSvcEdit(false);setView("pos");},style:{background:"none",border:"none",color:T.blue,fontWeight:700,fontSize:13,cursor:"pointer",padding:0}},"← Back"))
@@ -9058,7 +9075,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
   // ── Parked Sales view ─────────────────────────────────────────────────────────
   if(view==="parked")return E("div",{style:{maxWidth:600,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"⏸️ Parked Sales"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"⏸️ Parked Sales"),
       E("button",{onClick:()=>setView("pos"),style:{background:"none",border:"none",color:T.blue,fontWeight:700,fontSize:13,cursor:"pointer",padding:0}},"← Back")
     ),
     parkedSales.length===0?E("div",{style:{textAlign:"center",padding:"40px 20px",color:T.muted}},"No parked sales."):
@@ -9082,7 +9099,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
   // ── Return view ───────────────────────────────────────────────────────────────
   if(view==="return"&&returnOrigSale)return E("div",{style:{maxWidth:580,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"↩ Process Return"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"↩ Process Return"),
       E("button",{onClick:()=>{resetForm();setView("history");},style:{background:"none",border:"none",color:T.muted,fontWeight:700,fontSize:13,cursor:"pointer"}},"✕ Cancel")
     ),
     E("div",{style:{background:T.blueLt,border:`1px solid ${T.blue}33`,borderRadius:8,padding:"10px 14px",marginBottom:16,fontSize:13}},
@@ -9122,9 +9139,9 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
   if(lastSale)return E("div",{style:{maxWidth:480,margin:"0 auto"}},
     E(Card,{style:{textAlign:"center",padding:"28px 24px"}},
       E("div",{style:{fontSize:48,marginBottom:8}},lastSale.isReturn?"↩":lastSale.isDeposit?"🧾":"✅"),
-      E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:22,marginBottom:4}},lastSale.isDeposit?"Deposit Received!":lastSale.isReturn?"Return Processed!":lastSale.isExchange?"Exchange Complete!":"Sale Complete!"),
+      E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:22,marginBottom:4}},lastSale.isDeposit?"Deposit Received!":lastSale.isReturn?"Return Processed!":lastSale.isExchange?"Exchange Complete!":"Sale Complete!"),
       E("div",{style:{fontSize:13,color:T.muted,marginBottom:4}},lastSale.id),
-      E("div",{style:{fontFamily:"'Syne',sans-serif",fontSize:28,fontWeight:800,color:T.blue,margin:"8px 0 16px"}},fmtMoney(Math.abs(lastSale.total))),
+      E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontSize:28,fontWeight:800,color:T.blue,margin:"8px 0 16px"}},fmtMoney(Math.abs(lastSale.total))),
       lastSale.change>0&&E("div",{style:{background:T.greenLt,border:"1px solid #A7F3D0",borderRadius:10,padding:"10px 16px",fontSize:14,fontWeight:700,color:T.green,marginBottom:16}},`💵 Change: ${fmtMoney(lastSale.change)}`),
       lastSale.isDeposit&&E("div",{style:{background:T.amberLt,border:"1px solid #FDE68A",borderRadius:10,padding:"10px 16px",fontSize:13,color:"#92400E",marginBottom:16}},"Deposit recorded against repair ticket. Balance due on collection."),
       E("div",{style:{display:"flex",gap:10,justifyContent:"center",flexWrap:"wrap",marginBottom:20}},
@@ -9134,7 +9151,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
       // Email modal on success screen
       emailModal&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
         E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:400,width:"100%"}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17,marginBottom:12}},"📧 Send Receipt"),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:17,marginBottom:12}},"📧 Send Receipt"),
           E(Field,{label:"Send to email"},E(Input,{type:"email",value:emailModal.email,onChange:e=>setEmailModal(prev=>({...prev,email:e.target.value})),placeholder:"Email address"})),
           E("label",{style:{display:"flex",alignItems:"center",gap:8,fontSize:13,fontWeight:600,margin:"4px 0 12px",cursor:"pointer"}},E("input",{type:"checkbox",checked:!!emailModal.attach,onChange:e=>setEmailModal(prev=>({...prev,attach:e.target.checked}))}),"📎 Attach a PDF copy of this receipt"),
           E("div",{style:{display:"flex",gap:8}},
@@ -9153,7 +9170,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
 
     ticketAsk&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.55)",zIndex:1300,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:440,width:"100%"}},
-        E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18,marginBottom:6}},"Is this the final payment?"),
+        E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18,marginBottom:6}},"Is this the final payment?"),
         E("div",{style:{fontSize:13,color:T.muted,marginBottom:16,lineHeight:1.6}},
           `${ticketAsk.name}: paying ${fmtMoney(ticketAsk.amt)} now`,ticketAsk.bal>0?` against a balance of ${fmtMoney(ticketAsk.bal)}.`:".",
           " If more work came up and the price needs to change, choose “Not the final payment” so the ticket stays open."),
@@ -9172,7 +9189,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
     unitPicker&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:440,width:"100%",maxHeight:"80vh",overflowY:"auto"}},
         E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17}},unitPicker.product.name),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:17}},unitPicker.product.name),
           E("button",{onClick:()=>setUnitPicker(null),style:{background:"none",border:"none",fontSize:20,cursor:"pointer"}},"✕")
         ),
         E("div",{style:{fontSize:13,color:T.muted,marginBottom:14}},`Select a unit (${unitPicker.units.length} available):`),
@@ -9191,7 +9208,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
     // Header
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
       E("div",null,
-        E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"💰 Point of Sale"),
+        E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"💰 Point of Sale"),
         isExchange&&E("div",{style:{fontSize:12,color:T.amber,fontWeight:700,marginTop:2}},"⟳ Exchange from receipt ",exchangeOrigSale?.id,exchDiff>0?` — ${fmtMoney(exchDiff)} due`:exchDiff<0?` — ${fmtMoney(Math.abs(exchDiff))} credit/refund`:" — same value")
       ),
       E("div",{style:{display:"flex",gap:6,flexWrap:"wrap"}},
@@ -9469,7 +9486,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
     // Exchange refund method modal — required whenever the store owes the customer money
     showExchangeRefundModal&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:600,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:380,width:"100%"}},
-        E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17,marginBottom:6}},"How is the store refunding this?"),
+        E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:17,marginBottom:6}},"How is the store refunding this?"),
         E("div",{style:{fontSize:13,color:T.muted,marginBottom:18}},`Store owes ${customerName||"the customer"} ${fmtMoney(Math.abs(exchDiff))}.`),
         E("div",{style:{display:"flex",flexDirection:"column",gap:8}},
           E(Btn,{full:true,onClick:async()=>{setShowExchangeRefundModal(false);await checkout("cash");}},"💵 Cash Refund"),
@@ -9515,7 +9532,7 @@ function StoreCreditsTab() {
   );
   return E("div",{style:{maxWidth:600,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
-      E("div",null,E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"🏪 Store Credits"),E("div",{style:{fontSize:12,color:T.muted,marginTop:4}},`${active.length} active · Total: ${fmtMoney(totalActive)}`)),
+      E("div",null,E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"🏪 Store Credits"),E("div",{style:{fontSize:12,color:T.muted,marginTop:4}},`${active.length} active · Total: ${fmtMoney(totalActive)}`)),
       E("label",{style:{fontSize:12,color:T.muted,display:"flex",alignItems:"center",gap:4,cursor:"pointer"}},E("input",{type:"checkbox",checked:showAll,onChange:e=>setShowAll(e.target.checked)})," Show used/expired")
     ),
     E(Input,{placeholder:"🔍 Search by customer name or phone...",value:search,onChange:e=>setSearch(e.target.value),style:{marginBottom:16}}),
@@ -9588,7 +9605,7 @@ function CustomersTab() {
   return E("div",{style:{maxWidth:600,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
       E("div",null,
-        E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"👤 Customers"),
+        E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"👤 Customers"),
         E("div",{style:{fontSize:12,color:T.muted,marginTop:4}},`${customers.length} saved`)
       ),
       E(Btn,{onClick:startNew},"+ Add Customer")
@@ -9599,7 +9616,7 @@ function CustomersTab() {
     editing&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:500,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:420,width:"100%"}},
         E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18}},editing.id?"Edit Customer":"Add Customer"),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18}},editing.id?"Edit Customer":"Add Customer"),
           E("button",{onClick:()=>setEditing(null),style:{background:"none",border:"none",fontSize:20,cursor:"pointer"}},"✕")
         ),
         E(Field,{label:"Name (contact person)"},E(Input,{value:editing.name,onChange:e=>setEditing(f=>({...f,name:e.target.value}))})),
@@ -9708,7 +9725,10 @@ const buildCustomerImportPlan = (rows, existing) => {
   return { preview, result: working };
 };
 
-const buildAccessoryImportPlan = (rows, allProducts) => {
+const PARTS_CATEGORY = "Parts & Components";
+const buildAccessoryImportPlan = (rows, allProducts, group) => {
+  const inGroup = c => group === "parts" ? c === PARTS_CATEGORY : group === "accessories" ? c !== PARTS_CATEGORY : true;
+  const otherName = group === "parts" ? "Accessories" : "Parts & Components";
   const byId = new Map(allProducts.map(p => [p.id, p]));
   const accessories = allProducts.filter(p => !IMEI_CATEGORIES.includes(p.category));
   const bySku = new Map(accessories.filter(p => p.sku).map(p => [String(p.sku).toLowerCase(), p]));
@@ -9729,12 +9749,14 @@ const buildAccessoryImportPlan = (rows, allProducts) => {
     const id = String(row.id || "").trim();
     const imageUrl = String(row.image_url || "").trim();
     if (!name) { preview.push({ row: rowNum, status: "error", name, error: "Name is required." }); return; }
+    if (category && !IMEI_CATEGORIES.includes(category) && !inGroup(category)) { preview.push({ row: rowNum, status: "error", name, error: `"${category}" belongs to the ${otherName} import — use that section for this row.` }); return; }
     if (category && IMEI_CATEGORIES.includes(category)) { preview.push({ row: rowNum, status: "error", name, error: `"${category}" is a phone/IMEI category — use the Phones import for this row instead.` }); return; }
     if (isNaN(priceNum) || priceNum < 0) { preview.push({ row: rowNum, status: "error", name, error: "Price must be a number 0 or greater." }); return; }
     if (isNaN(costNum) || costNum < 0) { preview.push({ row: rowNum, status: "error", name, error: "Cost must be a number 0 or greater." }); return; }
     if (isNaN(stockNum) || stockNum < 0) { preview.push({ row: rowNum, status: "error", name, error: "Stock must be a number 0 or greater." }); return; }
 
     let match = id && byId.get(id);
+    if (match && !IMEI_CATEGORIES.includes(match.category) && !inGroup(match.category)) { preview.push({ row: rowNum, status: "error", name, error: `This product is in "${match.category}" — it belongs to the ${otherName} import.` }); return; }
     if (match && IMEI_CATEGORIES.includes(match.category)) { preview.push({ row: rowNum, status: "error", name, error: `ID ${id} belongs to a phone/IMEI product — use the Phones import instead.` }); return; }
     if (!match && sku) {
       const k = sku.toLowerCase();
@@ -9924,6 +9946,7 @@ function DataImportExportTab() {
   const custFileRef = React.useRef(null);
   const allProductsFileRef = React.useRef(null);
   const accFileRef = React.useRef(null);
+  const partsFileRef = React.useRef(null);
   const phoneFileRef = React.useRef(null);
   const bulkPhotoFileRef = React.useRef(null);
 
@@ -9951,9 +9974,9 @@ function DataImportExportTab() {
         ];
       }));
   };
-  const exportAccessories = () => {
-    const accessories = products.filter(p => !IMEI_CATEGORIES.includes(p.category));
-    downloadCSV("TPP_Accessories_Parts.csv", ["id", "name", "customer_name", "category", "sku", "barcode", "price", "cost", "stock", "variable_price"],
+  const exportAccessories = (group = "accessories") => {
+    const accessories = products.filter(p => !IMEI_CATEGORIES.includes(p.category) && ((group === "parts") === (p.category === PARTS_CATEGORY)));
+    downloadCSV(group === "parts" ? "TPP_Parts_Components.csv" : "TPP_Accessories.csv", ["id", "name", "customer_name", "category", "sku", "barcode", "price", "cost", "stock", "variable_price"],
       accessories.map(p => [p.id, p.name || "", p.publicName || defaultPublicName(p.name) || "", p.category || "", p.sku || "", p.barcode || "", p.price || 0, p.cost || 0, p.stock || 0, p.variable_price ? "TRUE" : "FALSE"]));
   };
   const exportPhones = () => {
@@ -9973,7 +9996,8 @@ function DataImportExportTab() {
       let plan;
       if (type === "customers") plan = buildCustomerImportPlan(rows, customers);
       else if (type === "all-products") plan = buildAllProductsImportPlan(rows, products);
-      else if (type === "accessories") plan = buildAccessoryImportPlan(rows, products);
+      else if (type === "accessories") plan = buildAccessoryImportPlan(rows, products, "accessories");
+      else if (type === "parts") plan = buildAccessoryImportPlan(rows, products, "parts");
       else plan = buildPhoneImportPlan(rows, products);
       setPreview({ type, ...plan });
     } catch (e) {
@@ -10036,6 +10060,7 @@ function DataImportExportTab() {
       setPreview(null); setPhotoMigration(null);
       if (custFileRef.current) custFileRef.current.value = "";
       if (accFileRef.current) accFileRef.current.value = "";
+      if (partsFileRef.current) partsFileRef.current.value = "";
       if (phoneFileRef.current) phoneFileRef.current.value = "";
     } catch (e) {
       console.error(e);
@@ -10144,7 +10169,7 @@ function DataImportExportTab() {
     );
 
   return E("div", { style: { maxWidth: 760, margin: "0 auto" } },
-    E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, "📥 Import / Export"),
+    E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, "📥 Import / Export"),
     E("div", { style: { fontSize: 13, color: T.muted, marginBottom: 20 } }, "Export a CSV, edit it in Excel/Sheets (add new rows, change existing ones), then re-import the same file. Each section below is independent — importing one never touches the others, and nothing is saved until you review the preview and hit Apply."),
     Section({
       title: "👤 Customers", type: "customers", onExport: exportCustomers, fileRef: custFileRef,
@@ -10157,8 +10182,13 @@ function DataImportExportTab() {
       columns: [{ key: "id", label: "ID" }, { key: "name", label: "Name" }, { key: "category", label: "Category" }, { key: "oldName", label: "Renamed From" }]
     }),
     Section({
-      title: "🛒 Accessories & Parts", type: "accessories", onExport: exportAccessories, fileRef: accFileRef,
-      desc: "Columns: id, name, customer_name (optional — the name customers see on receipts), category, sku, barcode, price, cost, stock, variable_price. For phones/IMEI-tracked items, use the Phones section below instead. Matched by id first, then SKU, then barcode. Optional image_url column: paste a product photo link (e.g. copied from Loyverse) and it's automatically pulled in and hosted on Cloudinary — no manual re-upload. Requires Cloudinary to be set up in Settings first, and only works if the source site allows the photo to be fetched this way; anything it can't reach is listed after import so you can grab it manually with the 📷 button.",
+      title: "🔩 Parts & Components", type: "parts", onExport: () => exportAccessories("parts"), fileRef: partsFileRef,
+      desc: "Only the Parts & Components category (screens, batteries, ports…). Columns: id, name, customer_name (optional — the name customers see on receipts), category, sku, barcode, price, cost, stock, variable_price. For phones/IMEI-tracked items, use the Phones section below instead. Matched by id first, then SKU, then barcode. Optional image_url column: paste a product photo link (e.g. copied from Loyverse) and it's automatically pulled in and hosted on Cloudinary — no manual re-upload. Requires Cloudinary to be set up in Settings first, and only works if the source site allows the photo to be fetched this way; anything it can't reach is listed after import so you can grab it manually with the 📷 button.",
+      columns: [{ key: "name", label: "Name" }, { key: "category", label: "Category" }, { key: "price", label: "Price" }, { key: "cost", label: "Cost" }, { key: "stock", label: "Stock" }, { key: "imageUrl", label: "Photo" }]
+    }),
+    Section({
+      title: "🛒 Accessories", type: "accessories", onExport: () => exportAccessories("accessories"), fileRef: accFileRef,
+      desc: "Everything that is not a phone and not in the Parts & Components category (cases, glass, cables, chargers, gadgets…). Columns: id, name, customer_name (optional — the name customers see on receipts), category, sku, barcode, price, cost, stock, variable_price. For phones/IMEI-tracked items, use the Phones section below instead. Matched by id first, then SKU, then barcode. Optional image_url column: paste a product photo link (e.g. copied from Loyverse) and it's automatically pulled in and hosted on Cloudinary — no manual re-upload. Requires Cloudinary to be set up in Settings first, and only works if the source site allows the photo to be fetched this way; anything it can't reach is listed after import so you can grab it manually with the 📷 button.",
       columns: [{ key: "name", label: "Name" }, { key: "category", label: "Category" }, { key: "price", label: "Price" }, { key: "cost", label: "Cost" }, { key: "stock", label: "Stock" }, { key: "imageUrl", label: "Photo" }]
     }),
     Section({
@@ -10235,6 +10265,7 @@ function StaffShell({
   const [tab, setTab] = useState(user?.role === "staff" ? "checklist" : "pos");
   const tabs = [
     { id: "pos", label: "💰 Sale" },
+    { id: "stockcheck", label: "🔎 Stock" },
     ...(user?.role === "staff" ? [{ id: "checklist", label: "✅ Checklist" }] : []),
     { id: "eod", label: "📋 EOD" },
     { id: "repairs", label: "🔧 Repairs" },
@@ -10255,82 +10286,7 @@ function StaffShell({
       background: T.bg,
       color: T.text
     }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: T.black,
-      borderBottom: "1px solid rgba(255,255,255,0.08)"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      maxWidth: 960,
-      margin: "0 auto",
-      padding: "0 20px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      height: 62
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 12
-    }
-  }, /*#__PURE__*/React.createElement("img", {
-    src: LOGO_SRC,
-    alt: "Logo",
-    style: {
-      height: 38,
-      width: "auto",
-      objectFit: "contain"
-    }
-  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontFamily: "'Syne',sans-serif",
-      fontWeight: 800,
-      fontSize: 15,
-      color: "#FFFFFF"
-    }
-  }, "THE PHONE PLUG"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: "rgba(255,255,255,0.9)"
-    }
-  }, "Logged in as ", user.name))), /*#__PURE__*/React.createElement("button", {
-    onClick: onLogout,
-    style: {
-      background: "rgba(255,255,255,0.07)",
-      border: "1px solid rgba(255,255,255,0.12)",
-      borderRadius: 8,
-      color: "rgba(255,255,255,0.6)",
-      cursor: "pointer",
-      padding: "6px 14px",
-      fontSize: 12,
-      fontFamily: "inherit"
-    }
-  }, "\u2190 Switch"))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: "#FFFFFF",
-      borderBottom: "1px solid #E5E7EB",
-      display: "flex",
-      padding: "0 8px"
-    }
-  }, tabs.map(t => /*#__PURE__*/React.createElement("button", {
-    key: t.id,
-    onClick: () => setTab(t.id),
-    style: {
-      flex: 1,
-      padding: "14px 8px",
-      border: "none",
-      background: "none",
-      fontFamily: "inherit",
-      color: tab === t.id ? T.blue : T.muted,
-      fontWeight: tab === t.id ? 700 : 400,
-      borderBottom: `2px solid ${tab === t.id ? T.blue : "transparent"}`,
-      fontSize: 13,
-      cursor: "pointer"
-    }
-  }, t.label))), user?.role === "staff" && /*#__PURE__*/React.createElement(ChecklistBanner, { onOpen: () => setTab("checklist") }), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 50 } }, /*#__PURE__*/React.createElement(AppHeader, { subtitle: "Logged in as " + user.name, onLogout: onLogout, exitLabel: "Switch" }), /*#__PURE__*/React.createElement(TabNav, { tabs: tabs, tab: tab, onSelect: setTab })), user?.role === "staff" && /*#__PURE__*/React.createElement(ChecklistBanner, { onOpen: () => setTab("checklist") }), /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "24px 20px 60px",
       maxWidth: 960,
@@ -10348,7 +10304,7 @@ function StaffShell({
     user: user
   }), tab === "reimburse" && /*#__PURE__*/React.createElement(ReimbursementForm, {
     user: user
-  }), tab === "repairs" && /*#__PURE__*/React.createElement(RepairManager, { isOwner: false }), tab === "recvstock" && /*#__PURE__*/React.createElement(ReceivedStockForm, { user: user }), tab === "checklist" && /*#__PURE__*/React.createElement(DailyChecklist, { user: user, isOwner: false }), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: false }), tab === "hours" && /*#__PURE__*/React.createElement(StaffHours, { user: user }), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user })));
+  }), tab === "repairs" && /*#__PURE__*/React.createElement(RepairManager, { isOwner: false }), tab === "stockcheck" && /*#__PURE__*/React.createElement(StockChecker, null), tab === "recvstock" && /*#__PURE__*/React.createElement(ReceivedStockForm, { user: user }), tab === "checklist" && /*#__PURE__*/React.createElement(DailyChecklist, { user: user, isOwner: false }), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: false }), tab === "hours" && /*#__PURE__*/React.createElement(StaffHours, { user: user }), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user })));
 }
 
 // ── Technician Shell ──────────────────────────────────────────────────────────
@@ -10401,7 +10357,7 @@ function TechnicianShell({
     }
   }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontWeight: 800,
       fontSize: 15,
       color: "#FFFFFF"
@@ -10571,6 +10527,9 @@ function OwnerShell({
     id: "weekly",
     label: "📆 My Weekly"
   }, {
+    id: "stockcheck",
+    label: "🔎 Stock Checker"
+  }, {
     id: "purchases",
     label: "💸 Purchases"
   }, {
@@ -10604,147 +10563,7 @@ function OwnerShell({
       background: T.bg,
       color: T.text
     }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: T.black,
-      borderBottom: "1px solid rgba(255,255,255,0.08)"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      maxWidth: 960,
-      margin: "0 auto",
-      padding: "0 24px"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingTop: 16,
-      paddingBottom: 12,
-      borderBottom: "1px solid rgba(255,255,255,0.07)"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 14
-    }
-  }, /*#__PURE__*/React.createElement("img", {
-    src: LOGO_SRC,
-    alt: "The Phone Plug",
-    style: {
-      height: 52,
-      width: "auto",
-      objectFit: "contain"
-    }
-  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontFamily: "'Syne',sans-serif",
-      fontWeight: 800,
-      fontSize: 19,
-      color: "#FFFFFF",
-      letterSpacing: -0.3
-    }
-  }, "THE PHONE PLUG"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: "rgba(255,255,255,0.9)",
-      marginTop: 3,
-      textTransform: "uppercase",
-      letterSpacing: "0.5px"
-    }
-  }, "Owner Dashboard \xB7 Kingston, Jamaica"))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 10,
-      alignItems: "center"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 10,
-      fontSize: 12,
-      color: "rgba(255,255,255,0.9)"
-    }
-  }, /*#__PURE__*/React.createElement("span", null, "\uD83D\uDCCB ", data.eod.length), /*#__PURE__*/React.createElement("span", null, "\uD83D\uDCB8 ", data.expenses.length), /*#__PURE__*/React.createElement("span", null, "\uD83D\uDCF1 ", data.phones.length)), /*#__PURE__*/React.createElement("button", {
-    onClick: fetchAll,
-    style: {
-      background: "rgba(255,255,255,0.07)",
-      border: "1px solid rgba(255,255,255,0.12)",
-      borderRadius: 8,
-      color: "rgba(255,255,255,0.6)",
-      cursor: "pointer",
-      padding: "6px 12px",
-      fontSize: 12,
-      fontFamily: "inherit"
-    }
-  }, "\u21BB"), /*#__PURE__*/React.createElement("button", {
-    onClick: onLogout,
-    style: {
-      background: "rgba(255,255,255,0.07)",
-      border: "1px solid rgba(255,255,255,0.12)",
-      borderRadius: 8,
-      color: "rgba(255,255,255,0.6)",
-      cursor: "pointer",
-      padding: "6px 12px",
-      fontSize: 12,
-      fontFamily: "inherit"
-    }
-  }, "\u2190 Exit"))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 16,
-      paddingTop: 8,
-      paddingBottom: 10
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 12,
-      color: "rgba(255,255,255,0.85)"
-    }
-  }, "\uD83D\uDCCD ", ADDRESS), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 12,
-      color: "rgba(255,255,255,0.85)"
-    }
-  }, "\uD83D\uDCDE ", PHONE_1, " | ", PHONE_2), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 12,
-      color: "rgba(26,86,219,0.8)"
-    }
-  }, "\uD83D\uDCF7 ", INSTAGRAM)))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: "#FFFFFF",
-      borderBottom: "1px solid #E5E7EB",
-      boxShadow: "0 1px 3px rgba(0,0,0,0.04)"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      maxWidth: 960,
-      margin: "0 auto",
-      display: "flex",
-      overflowX: "auto"
-    }
-  }, ownerTabs.map(t => /*#__PURE__*/React.createElement("button", {
-    key: t.id,
-    onClick: () => {
-      setTab(t.id);
-      setPv("list");
-    },
-    style: {
-      padding: "14px 18px",
-      border: "none",
-      background: "none",
-      fontFamily: "inherit",
-      color: tab === t.id ? T.blue : T.muted,
-      fontWeight: tab === t.id ? 700 : 500,
-      borderBottom: `2px solid ${tab === t.id ? T.blue : "transparent"}`,
-      fontSize: 13,
-      cursor: "pointer",
-      whiteSpace: "nowrap"
-    }
-  }, t.label)))), /*#__PURE__*/React.createElement(OwnerBanner, { onChecklist: () => setTab("checklist"), onWeekly: () => setTab("weekly") }), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 50 } }, /*#__PURE__*/React.createElement(AppHeader, { subtitle: "Owner dashboard · Kingston, Jamaica", stats: [["EOD", data.eod.length], ["Expenses", data.expenses.length], ["Phones", data.phones.length]], onRefresh: fetchAll, onLogout: onLogout, exitLabel: "Exit" }), /*#__PURE__*/React.createElement(TabNav, { tabs: ownerTabs, tab: tab, onSelect: id => { setTab(id); setPv("list"); } })), /*#__PURE__*/React.createElement(OwnerBanner, { onChecklist: () => setTab("checklist"), onWeekly: () => setTab("weekly") }), /*#__PURE__*/React.createElement("div", {
     style: {
       maxWidth: 960,
       margin: "0 auto",
@@ -10780,7 +10599,7 @@ function OwnerShell({
   }), tab === "rental" && /*#__PURE__*/React.createElement(RentalIncomeForm, {
     user: user,
     onDone: fetchAll
-  }), tab === "checklist" && /*#__PURE__*/React.createElement(DailyChecklist, { user: user, isOwner: true }), tab === "weekly" && /*#__PURE__*/React.createElement(OwnerWeekly, null), tab === "expense-history" && /*#__PURE__*/React.createElement(ExpenseHistory, null), tab === "eod-history" && /*#__PURE__*/React.createElement(EodHistory, null), tab === "sales-report" && /*#__PURE__*/React.createElement(ReportsTab, null), tab === "debt" && /*#__PURE__*/React.createElement(DebtLedger, null), tab === "credits" && /*#__PURE__*/React.createElement(StoreCreditsTab, null), tab === "customers" && /*#__PURE__*/React.createElement(CustomersTab, null), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: true }), tab === "purchases" && /*#__PURE__*/React.createElement(PurchasesTab, null), tab === "invoices" && /*#__PURE__*/React.createElement(InvoicesTab, null), tab === "valuation" && /*#__PURE__*/React.createElement(InventoryValuation, { phones: data.phones || [] }), tab === "count" && /*#__PURE__*/React.createElement(InventoryCount, { user: user, isOwner: true }), tab === "testing" && /*#__PURE__*/React.createElement(ProductsTab, { data: data, user: user, fetchAll: fetchAll, updatePhones: updatePhones, archiveOldSales: archiveOldSales, initialSubTab: "testing" }), tab === "payroll" && /*#__PURE__*/React.createElement(PayrollManager, null), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user }), tab === "settings" && /*#__PURE__*/React.createElement(SettingsTab, null), tab === "import-export" && /*#__PURE__*/React.createElement(DataImportExportTab, null))));
+  }), tab === "checklist" && /*#__PURE__*/React.createElement(DailyChecklist, { user: user, isOwner: true }), tab === "weekly" && /*#__PURE__*/React.createElement(OwnerWeekly, null), tab === "stockcheck" && /*#__PURE__*/React.createElement(StockChecker, null), tab === "expense-history" && /*#__PURE__*/React.createElement(ExpenseHistory, null), tab === "eod-history" && /*#__PURE__*/React.createElement(EodHistory, null), tab === "sales-report" && /*#__PURE__*/React.createElement(ReportsTab, null), tab === "debt" && /*#__PURE__*/React.createElement(DebtLedger, null), tab === "credits" && /*#__PURE__*/React.createElement(StoreCreditsTab, null), tab === "customers" && /*#__PURE__*/React.createElement(CustomersTab, null), tab === "todo" && /*#__PURE__*/React.createElement(ToDoTab, { isOwner: true }), tab === "purchases" && /*#__PURE__*/React.createElement(PurchasesTab, null), tab === "invoices" && /*#__PURE__*/React.createElement(InvoicesTab, null), tab === "valuation" && /*#__PURE__*/React.createElement(InventoryValuation, { phones: data.phones || [] }), tab === "count" && /*#__PURE__*/React.createElement(InventoryCount, { user: user, isOwner: true }), tab === "testing" && /*#__PURE__*/React.createElement(ProductsTab, { data: data, user: user, fetchAll: fetchAll, updatePhones: updatePhones, archiveOldSales: archiveOldSales, initialSubTab: "testing" }), tab === "payroll" && /*#__PURE__*/React.createElement(PayrollManager, null), tab === "redeem" && /*#__PURE__*/React.createElement(RedeemSpinPanel, { user: user }), tab === "settings" && /*#__PURE__*/React.createElement(SettingsTab, null), tab === "import-export" && /*#__PURE__*/React.createElement(DataImportExportTab, null))));
 }
 
 
@@ -10821,11 +10640,11 @@ function RedeemRecordCard({ record, onRedeem, busy }) {
     /*#__PURE__*/React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 18, paddingBottom: 18, borderBottom: `1px solid ${T.border}` } },
       /*#__PURE__*/React.createElement("div", null,
         /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 } }, "Prize"),
-        /*#__PURE__*/React.createElement("div", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 22 } }, record.percent, "% ", /*#__PURE__*/React.createElement("span", { style: { fontSize: 13, fontWeight: 600, color: T.muted } }, "(up to ", fmtMoney(record.cap), ")"))
+        /*#__PURE__*/React.createElement("div", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 22 } }, record.percent, "% ", /*#__PURE__*/React.createElement("span", { style: { fontSize: 13, fontWeight: 600, color: T.muted } }, "(up to ", fmtMoney(record.cap), ")"))
       ),
       /*#__PURE__*/React.createElement("div", null,
         /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 } }, "Customer Phone"),
-        /*#__PURE__*/React.createElement("div", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 18 } }, record.phone)
+        /*#__PURE__*/React.createElement("div", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 18 } }, record.phone)
       ),
       record.name && /*#__PURE__*/React.createElement("div", null,
         /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 } }, "Name"),
@@ -10904,7 +10723,7 @@ function RedeemSpinPanel({ user }) {
 
   return /*#__PURE__*/React.createElement("div", { style: { maxWidth: 520, margin: "0 auto" } },
     /*#__PURE__*/React.createElement(Card, { style: { marginBottom: 18 } },
-      /*#__PURE__*/React.createElement("div", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 17, marginBottom: 4 } }, "Redeem Spin-to-Win Prize"),
+      /*#__PURE__*/React.createElement("div", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 17, marginBottom: 4 } }, "Redeem Spin-to-Win Prize"),
       /*#__PURE__*/React.createElement("div", { style: { fontSize: 13, color: T.muted, marginBottom: 16 } }, "Look up by redemption code or customer phone number."),
       /*#__PURE__*/React.createElement("div", { style: { display: "flex", gap: 10 } },
         /*#__PURE__*/React.createElement(Input, {
@@ -10984,7 +10803,7 @@ function ReimbursementForm({
     }
   }, /*#__PURE__*/React.createElement("h2", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.text,
@@ -11148,7 +10967,7 @@ function ReimbursementManager() {
     }
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
     style: {
-      fontFamily: "'Syne',sans-serif",
+      fontFamily: "'Space Grotesk',sans-serif",
       fontSize: 20,
       fontWeight: 800,
       color: T.text,
@@ -11226,7 +11045,7 @@ function ReimbursementManager() {
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        fontFamily: "'Syne',sans-serif",
+        fontFamily: "'Space Grotesk',sans-serif",
         fontWeight: 800,
         fontSize: 18,
         color: T.blue
@@ -11332,10 +11151,10 @@ function ExpenseHistory() {
     E(Card, null,
       E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 } },
         E("div", null,
-          E("div", { style: { fontFamily: "'Syne',sans-serif", fontSize: 18, fontWeight: 800, color: T.text } }, selected.category),
+          E("div", { style: { fontFamily: "'Space Grotesk',sans-serif", fontSize: 18, fontWeight: 800, color: T.text } }, selected.category),
           E("div", { style: { fontSize: 12, color: T.muted, marginTop: 4 } }, selected.date, " \u00b7 Logged by ", selected.logged_by || "—")
         ),
-        E("div", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 22, color: (parseFloat(selected.amount)||0) < 0 ? T.green : T.blue } }, ((parseFloat(selected.amount)||0) < 0 ? "-" : "") + fmtMoney(selected.amount))
+        E("div", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 22, color: (parseFloat(selected.amount)||0) < 0 ? T.green : T.blue } }, ((parseFloat(selected.amount)||0) < 0 ? "-" : "") + fmtMoney(selected.amount))
       ),
       E("div", { style: { background: "#F9FAFB", borderRadius: 8, padding: "10px 12px", fontSize: 13, marginBottom: 12 } }, selected.details || "No details provided."),
       E("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
@@ -11347,7 +11166,7 @@ function ExpenseHistory() {
   );
   return E("div", { style: { maxWidth: 560, margin: "0 auto" } },
     E("div", { style: { marginBottom: 20 } },
-      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontSize: 20, fontWeight: 800, color: T.text, margin: 0 } }, "Expense History"),
+      E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontSize: 20, fontWeight: 800, color: T.text, margin: 0 } }, "Expense History"),
       E("div", { style: { fontSize: 13, color: T.muted, marginTop: 4 } }, expenses.length, " total entries")
     ),
     E(Input, { placeholder: "\uD83D\uDD0D Search by category, details, date, method...", value: search, onChange: e => setSearch(e.target.value), style: { marginBottom: 16 } }),
@@ -11479,7 +11298,7 @@ function SalesReport() {
 
   return E("div", { style: { maxWidth: 980 } },
     E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 } },
-      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "Sales by day / week / month"),
+      E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "Sales by day / week / month"),
       E(Btn, { variant: "green", onClick: exportFile, style: { fontSize: 12 } }, "📥 Export to Excel")),
     E(Card, { style: { marginBottom: 14 } },
       E("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 } },
@@ -12040,7 +11859,7 @@ function ReportsTab() {
   const showSearch = !["period", "aging", "debts"].includes(rep) || rep === "aging" || rep === "debts";
   return E("div", { style: { maxWidth: 1000 } },
     E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 } },
-      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "📈 Reports"),
+      E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 20, margin: 0 } }, "📈 Reports"),
       rep !== "period" && out && E(Btn, { variant: "green", onClick: exportFile, style: { fontSize: 12 } }, "📥 Export to Excel")),
     E(Card, { style: { marginBottom: 14 } },
       REPORT_GROUPS.map(g => E("div", { key: g.g, style: { display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 8 } },
@@ -12049,7 +11868,7 @@ function ReportsTab() {
     rep === "period"
       ? E(SalesReport, null)
       : E("div", null,
-          E("div", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 16, marginBottom: 10 } }, label),
+          E("div", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 16, marginBottom: 10 } }, label),
           (needsDates || rep === "slow" || showSearch) && E(Card, { style: { marginBottom: 14 } },
             needsDates && E("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 } }, [["today", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["month", "This month"], ["lastmonth", "Last month"], ["3m", "Last 3 months"], ["year", "This year"]].map(([k, l]) => chip(l, false, () => setPreset(k)))),
             E("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, alignItems: "end" } },
@@ -12079,12 +11898,12 @@ function EodHistory() {
     E(Card, null,
       E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 } },
         E("div", null,
-          E("div", { style: { fontFamily: "'Syne',sans-serif", fontSize: 18, fontWeight: 800 } }, "EOD \u2014 ", selected.date),
+          E("div", { style: { fontFamily: "'Space Grotesk',sans-serif", fontSize: 18, fontWeight: 800 } }, "EOD \u2014 ", selected.date),
           E("div", { style: { fontSize: 12, color: T.muted, marginTop: 4 } }, "Submitted by ", selected.submitted_by || "—")
         ),
         E("div", { style: { textAlign: "right" } },
           E("div", { style: { fontSize: 11, color: T.muted } }, "Total Revenue"),
-          E("div", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 22, color: T.green } }, fmtMoney(selected.totalRevenue))
+          E("div", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 22, color: T.green } }, fmtMoney(selected.totalRevenue))
         )
       ),
       E(ST, null, "Cash"),
@@ -12119,7 +11938,7 @@ function EodHistory() {
   );
   return E("div", { style: { maxWidth: 560, margin: "0 auto" } },
     E("div", { style: { marginBottom: 20 } },
-      E("h2", { style: { fontFamily: "'Syne',sans-serif", fontSize: 20, fontWeight: 800, color: T.text, margin: 0 } }, "EOD History"),
+      E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontSize: 20, fontWeight: 800, color: T.text, margin: 0 } }, "EOD History"),
       E("div", { style: { fontSize: 13, color: T.muted, marginTop: 4 } }, eods.length, " entries")
     ),
     E(Input, { placeholder: "\uD83D\uDD0D Search by date, staff, notes...", value: search, onChange: e => setSearch(e.target.value), style: { marginBottom: 16 } }),
@@ -12479,7 +12298,7 @@ function DebtLedger() {
     logModal&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:400,width:"100%"}},
         E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17}},"💸 Log Payment"),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:17}},"💸 Log Payment"),
           E("button",{onClick:()=>{setLogModal(null);setLogAmount("");setLogDate(todayStr());setLogNote("");setLogPaymentMethod("Cash");},style:{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#888"}},"✕")
         ),
         E("div",{style:{background:"#F0F9FF",borderRadius:8,padding:"10px 14px",marginBottom:16,fontSize:13}},
@@ -12502,7 +12321,7 @@ function DebtLedger() {
 
     // Hero banner
     E("div",{style:{background:"linear-gradient(135deg,#1e3a5f,#2563EB)",borderRadius:14,padding:"18px 20px",marginBottom:20,color:"#fff"}},
-      E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18,marginBottom:4}},"💳 Debt Dashboard"),
+      E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18,marginBottom:4}},"💳 Debt Dashboard"),
       E("div",{style:{fontSize:12,color:"#BAE6FD",lineHeight:1.6,marginBottom:14}},
         "Every payment moves you closer to freedom. Log a payment today and watch your balance drop."
       ),
@@ -12687,7 +12506,7 @@ function ReceivedStockForm({ user }) {
   });
   const dlId = "recv-items-dl";
   return E("div", { style: { maxWidth: 640, margin: "0 auto" } },
-    E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, "📦 Received Stock"),
+    E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, "📦 Received Stock"),
     E("div", { style: { fontSize: 12, color: T.muted, marginBottom: 14 } }, "Log anything that just arrived at the store. The owner gets it on her To Do list to complete the purchase order. This does not add to sellable stock."),
     E(Card, null,
       E(Field, { label: "Received from (supplier)" },
@@ -12890,7 +12709,7 @@ function DailyChecklist({ user, isOwner }) {
     E(Btn, { variant: "ghost", style: { marginLeft: 8 }, onClick: () => { if (confirm("Reset to the original list?")) saveCfg(CL_DEFAULT); } }, "Reset"));
 
   return E("div", { style: { maxWidth: 640, margin: "0 auto" } },
-    E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 10px" } }, "✅ Daily Checklist"),
+    E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 10px" } }, "✅ Daily Checklist"),
     isOwner && E("div", { style: { display: "flex", gap: 6, marginBottom: 12 } },
       [["today", "Today"], ["history", "History"], ["edit", "Edit list"]].map(([id, lb]) => E(Btn, { key: id, variant: view === id ? "primary" : "ghost", onClick: () => setView(id), style: { padding: "5px 12px", fontSize: 12 } }, lb))),
     view === "today" ? todayView : view === "history" ? histView : editView,
@@ -13014,7 +12833,7 @@ function OwnerWeekly() {
   const saveCfg = async (n) => { setCfg(n); await save("tpp-owner-weekly-config", n); };
   const isSunday = todayStr() === due;
   return E("div", { style: { maxWidth: 640, margin: "0 auto" } },
-    E("h2", { style: { fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, "📆 Owner Weekly Checklist"),
+    E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 4px" } }, "📆 Owner Weekly Checklist"),
     E("div", { style: { fontSize: 12, color: isSunday ? T.red : T.muted, fontWeight: isSunday ? 700 : 400, marginBottom: 12 } }, `Due Sunday ${due}${isSunday ? " — TODAY" : ""} · ${doneN}/${cfg.length} done`),
     prevDue >= startDue && Object.keys(prevLog.items).length < cfg.length && E("div", { style: { background: "#FEE2E2", border: `1px solid ${T.red}`, borderRadius: 8, padding: "8px 12px", fontSize: 12, marginBottom: 12 } }, `⚠️ Last week (due ${prevDue}) is not finished: ${prevMissing.length} item(s) missed — ${prevMissing.map(t => t.text).slice(0, 3).join("; ")}${prevMissing.length > 3 ? "…" : ""}`),
     E("div", { style: { height: 8, background: T.border, borderRadius: 4, marginBottom: 14, overflow: "hidden" } }, E("div", { style: { height: "100%", width: `${cfg.length ? 100 * doneN / cfg.length : 0}%`, background: T.green } })),
@@ -13066,6 +12885,112 @@ function OwnerBanner({ onChecklist, onWeekly }) {
     wk && E("div", { onClick: onWeekly, style: { background: T.amber, color: "#000", padding: "8px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer", textAlign: "center" } }, `📆 ${wk} — tap to open`));
 }
 
+
+// ── Stock Checker (simple read-only stock lookup for staff and owner) ─────────────────────────────
+function StockChecker() {
+  const E = React.createElement;
+  const [items, setItems] = useState(null);
+  const [q, setQ] = useState("");
+  const [chip, setChip] = useState("all");
+  const [hideOut, setHideOut] = useState(false);
+  const [open, setOpen] = useState({});
+  const [limit, setLimit] = useState(120);
+  useEffect(() => { loadCatalog().then(c => setItems((Array.isArray(c) ? c : []).map(x => ({ id: x.id, name: x.name, category: x.category, parentId: x.parentId, parentName: x.parentName, variant: x.variant, sku: x.sku, barcode: x.barcode, price: x.price, variable_price: x.variable_price, lowStock: x.lowStock, stock: getAvailableStock(x), unitPrices: isImeiCategory(x.category) ? (x.units || []).filter(u => u.status === "Available" && u.sellPrice).map(u => parseFloat(u.sellPrice)) : [] })))).catch(() => setItems([])); }, []);
+  const kind = (c) => { const t = String(c || ""); if (t === "Tablets") return "tablets"; if (isImeiCategory(t)) return "phones"; if (/case/i.test(t)) return "cases"; if (t === "Parts & Components") return "parts"; return "acc"; };
+  const chips = [["all", "All"], ["phones", "Phones"], ["tablets", "Tablets"], ["cases", "Cases"], ["acc", "Accessories"], ["parts", "Parts"]];
+  if (!items) return E("div", { style: { textAlign: "center", padding: 40, color: T.muted } }, "Loading stock…");
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const match = p => (chip === "all" || kind(p.category) === chip) && (!hideOut || p.stock > 0) && (!terms.length || terms.every(t => [p.name, p.variant, p.parentName, p.sku, p.barcode].filter(Boolean).join(" ").toLowerCase().includes(t)));
+  const hits = items.filter(match);
+  const pill = (p) => { const low = p.lowStock != null && p.lowStock !== "" ? parseInt(p.lowStock) : 2; const c = p.stock <= 0 ? T.red : p.stock <= low ? T.amber : T.green; return E("div", { style: { minWidth: 46, textAlign: "center", fontWeight: 800, fontSize: 16, color: "#fff", background: c, borderRadius: 8, padding: "4px 8px" } }, p.stock); };
+  const priceOf = (p) => { if (p.unitPrices && p.unitPrices.length) { const lo = Math.min(...p.unitPrices), hi = Math.max(...p.unitPrices); return lo === hi ? fmtMoney(lo) : `${fmtMoney(lo)} – ${fmtMoney(hi)}`; } if (p.variable_price) return "Price varies"; return p.price ? fmtMoney(p.price) : ""; };
+  // group case models under their parent name
+  const groups = new Map(); const singles = [];
+  hits.forEach(p => { if (p.parentId) { const g = groups.get(p.parentId) || { id: p.parentId, name: p.parentName || p.name, category: p.category, rows: [] }; g.rows.push(p); groups.set(p.parentId, g); } else singles.push(p); });
+  const rows = [...[...groups.values()].map(g => ({ type: "g", g, sort: g.name })), ...singles.map(p => ({ type: "s", p, sort: p.name }))].sort((a, b) => String(a.sort).localeCompare(String(b.sort), undefined, { numeric: true }));
+  const shown = rows.slice(0, limit);
+  return E("div", { style: { maxWidth: 640, margin: "0 auto" } },
+    E("h2", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800, fontSize: 20, margin: "0 0 10px" } }, "🔎 Stock Checker"),
+    E("input", { value: q, onChange: e => { setQ(e.target.value); setLimit(120); }, placeholder: "Search name, number, model, barcode…", style: { ...iS, width: "100%", boxSizing: "border-box", fontSize: 16, padding: "12px 14px" } }),
+    E("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", margin: "10px 0" } },
+      chips.map(([id, lb]) => E("button", { key: id, onClick: () => { setChip(id); setLimit(120); }, style: { border: `1px solid ${chip === id ? T.blue : T.border}`, background: chip === id ? T.blue : "#fff", color: chip === id ? "#fff" : T.text, borderRadius: 20, padding: "5px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" } }, lb)),
+      E("label", { style: { marginLeft: "auto", fontSize: 12, display: "flex", alignItems: "center", gap: 5 } }, E("input", { type: "checkbox", checked: hideOut, onChange: e => setHideOut(e.target.checked) }), "Hide out of stock")),
+    E("div", { style: { fontSize: 11, color: T.muted, marginBottom: 8 } }, `${hits.length} item${hits.length === 1 ? "" : "s"} · green = in stock, amber = low, red = out`),
+    shown.map(r => {
+      if (r.type === "s") { const p = r.p; return E("div", { key: p.id, style: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: T.card, borderRadius: 10, marginBottom: 6 } },
+        E("div", { style: { flex: 1, minWidth: 0 } }, E("div", { style: { fontSize: 14, fontWeight: 600 } }, p.name), E("div", { style: { fontSize: 11, color: T.muted } }, `${p.category || ""}${priceOf(p) ? " · " + priceOf(p) : ""}`)), pill(p)); }
+      const g = r.g, tot = g.rows.reduce((n, x) => n + x.stock, 0), isOpen = open[g.id] || terms.length > 0;
+      return E("div", { key: g.id, style: { background: T.card, borderRadius: 10, marginBottom: 6, overflow: "hidden" } },
+        E("div", { onClick: () => setOpen(o => ({ ...o, [g.id]: !o[g.id] })), style: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", cursor: "pointer" } },
+          E("div", { style: { flex: 1, minWidth: 0 } }, E("div", { style: { fontSize: 14, fontWeight: 700 } }, (isOpen ? "▾ " : "▸ ") + g.name), E("div", { style: { fontSize: 11, color: T.muted } }, `${g.category || ""} · ${g.rows.length} model${g.rows.length === 1 ? "" : "s"}`)),
+          pill({ stock: tot, lowStock: 0 })),
+        isOpen && g.rows.sort((a, b) => String(a.variant || a.name).localeCompare(String(b.variant || b.name), undefined, { numeric: true })).map(p => E("div", { key: p.id, style: { display: "flex", alignItems: "center", gap: 10, padding: "7px 12px 7px 26px", borderTop: `1px solid ${T.border}` } },
+          E("div", { style: { flex: 1, fontSize: 13 } }, p.variant || p.name, priceOf(p) && E("span", { style: { fontSize: 11, color: T.muted, marginLeft: 8 } }, priceOf(p))), pill(p))));
+    }),
+    rows.length > limit && E(Btn, { variant: "ghost", onClick: () => setLimit(l => l + 120) }, `Show more (${rows.length - limit} left)`),
+    rows.length === 0 && E("div", { style: { textAlign: "center", color: T.muted, padding: 30, fontSize: 13 } }, "Nothing matches that search."));
+}
+
+
+// ── Shared header, tab bar and icons (matches the customer-facing pages) ──────────────────────────
+const NAV_ICONS = {
+  dashboard: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  pos: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  repairs: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  phones: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+  staff: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  customers: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  reimburse: '<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
+  eod: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 13h6M9 17h4"/>',
+  "eod-history": '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  expense: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2V2l-3 2-3-2-3 2-3-2z"/><path d="M8 8h8M8 12h8"/>',
+  "expense-history": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>',
+  deposit: '<path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-7 10 7"/>',
+  rental: '<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  "sales-report": '<path d="M3 3v18h18"/><path d="M7 15v3M12 9v9M17 5v13"/>',
+  debt: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4z"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1"/>',
+  credits: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.2"/>',
+  todo: '<path d="m9 11 3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  checklist: '<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
+  weekly: '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+  stockcheck: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>',
+  purchases: '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
+  invoices: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  valuation: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  count: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+  testing: '<path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/><path d="M8.5 2h7"/>',
+  payroll: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  hours: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  redeem: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  "import-export": '<path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  recvstock: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'
+};
+const NavIcon = ({ id, size = 16 }) => React.createElement("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", style: { flexShrink: 0 }, dangerouslySetInnerHTML: { __html: NAV_ICONS[id] || '<circle cx="12" cy="12" r="3"/>' } });
+const stripEmoji = (t) => String(t || "").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{2712}\u{2719}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}↩↪\u{FE0F}\u{200D}\u{20E3}]/gu, "").replace(/\s+/g, " ").trim();
+function TabNav({ tabs, tab, onSelect }) {
+  const E = React.createElement;
+  return E("div", { style: { background: "#fff", borderBottom: "1px solid " + T.border, position: "sticky", top: 0, zIndex: 40 } },
+    E("div", { className: "tpp-nav", style: { maxWidth: 1000, margin: "0 auto", display: "flex", gap: 4, overflowX: "auto", padding: "10px 16px" } },
+      tabs.map(t => { const on = tab === t.id; return E("button", { key: t.id, className: on ? "" : "tpp-pill", onClick: () => onSelect(t.id), style: { display: "inline-flex", alignItems: "center", gap: 7, flexShrink: 0, border: "none", cursor: "pointer", borderRadius: 99, padding: "8px 14px", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", background: on ? GRAD : "transparent", color: on ? "#fff" : T.muted, boxShadow: on ? "0 6px 16px -6px rgba(14,136,189,0.6)" : "none" } }, E(NavIcon, { id: t.id }), stripEmoji(t.label)); })));
+}
+function AppHeader({ subtitle, stats, onRefresh, onLogout, exitLabel }) {
+  const E = React.createElement;
+  const ghost = { display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 99, color: "rgba(255,255,255,0.8)", cursor: "pointer", padding: "7px 14px", fontSize: 12.5, fontWeight: 600 };
+  return E("header", { style: { background: "rgba(8,12,16,0.97)", borderBottom: "1px solid rgba(255,255,255,0.08)" } },
+    E("div", { style: { maxWidth: 1000, margin: "0 auto", padding: "0 16px", minHeight: 68, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" } },
+      E("div", { style: { display: "flex", alignItems: "center", gap: 12 } },
+        E("img", { src: LOGO_SRC, alt: "The Phone Plug", style: { height: 40, width: "auto", objectFit: "contain" } }),
+        E("div", null,
+          E("div", { style: { fontFamily: "'Space Grotesk',sans-serif", fontWeight: 700, fontSize: 16, color: "#fff", letterSpacing: "-0.01em" } }, "THE PHONE PLUG"),
+          E("div", { style: { fontSize: 11.5, color: "rgba(255,255,255,0.6)", marginTop: 1 } }, subtitle))),
+      E("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
+        stats && stats.map(([l, v]) => E("span", { key: l, style: { fontSize: 11.5, color: "rgba(255,255,255,0.7)", background: "rgba(255,255,255,0.06)", borderRadius: 99, padding: "5px 10px" } }, l + " ", E("b", { style: { color: "#fff" } }, v))),
+        onRefresh && E("button", { onClick: onRefresh, style: ghost, title: "Refresh" }, E("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }, E("path", { d: "M21 12a9 9 0 1 1-3-6.7L21 8" }), E("path", { d: "M21 3v5h-5" }))),
+        E("button", { onClick: onLogout, style: ghost }, E("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }, E("path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" })), exitLabel || "Exit"))));
+}
+
 // ── Root ──────────────────────────────────────────────────────────────────────
 // ── To Do Tab ─────────────────────────────────────────────────────────────────
 function ToDoTab({ isOwner }) {
@@ -13087,7 +13012,7 @@ function ToDoTab({ isOwner }) {
   const resolved = todos.filter(t=>t.resolved);
   return E("div",{style:{maxWidth:600,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"✅ To Do"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"✅ To Do"),
       E("div",{style:{fontSize:12,color:T.muted}},`${active.length} active`)
     ),
     E("div",{style:{display:"flex",gap:8,marginBottom:20}},
@@ -13184,7 +13109,7 @@ This clock-in will be flagged for management approval. Continue?`)) return;
     return `${Math.floor(mins/60)}h ${mins%60}m`;
   };
   return E("div",{style:{maxWidth:500,margin:"0 auto"}},
-    E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,marginBottom:20}},"⏱️ My Hours"),
+    E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,marginBottom:20}},"⏱️ My Hours"),
     E(Card,{style:{marginBottom:20,textAlign:"center"}},
       clocked
         ? E("div",null,
@@ -13264,7 +13189,7 @@ function PayrollManager() {
   return E("div",{style:{maxWidth:640,margin:"0 auto"}},
     editingShift&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:440,width:"100%"}},
-        E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18,marginBottom:4}},"✏️ Edit Shift"),
+        E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18,marginBottom:4}},"✏️ Edit Shift"),
         E("div",{style:{fontSize:13,color:T.muted,marginBottom:16}},editingShift.staffName," · ",new Date(editingShift.clockIn).toLocaleDateString()),
         E("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:12}},
           E(Field,{label:"Clock In"},E("input",{type:"time",value:fmt24(editingShift.clockIn),onChange:e=>applyTime("clockIn",e.target.value),style:{...iS,padding:"8px"}})),
@@ -13280,7 +13205,7 @@ function PayrollManager() {
       )
     ),
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"⏱️ Payroll"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"⏱️ Payroll"),
       E("div",{style:{display:"flex",gap:8}},
         E("input",{type:"month",value:month,onChange:e=>setMonth(e.target.value),style:{...iS,width:"auto"}}),
         E(Sel,{value:filterStaff,onChange:e=>setFilterStaff(e.target.value),style:{width:"auto"}},
@@ -13290,7 +13215,7 @@ function PayrollManager() {
       )
     ),
     filtered.length>0 && E("div",{style:{marginBottom:20}},
-      E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:14,marginBottom:8,color:T.muted}},"📊 Weekly Totals (Sun–Sat)"),
+      E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:14,marginBottom:8,color:T.muted}},"📊 Weekly Totals (Sun–Sat)"),
       E("div",{style:{display:"flex",flexDirection:"column",gap:8}},
         weeklyTotals.map((w,wi)=>E(Card,{key:wi},
           E("div",{style:{fontWeight:700,fontSize:13,marginBottom:8}},weekLabel(w.start)),
@@ -13446,7 +13371,7 @@ function SettingsTab() {
   };
   const masked = apiKey ? `sk-ant-...${apiKey.slice(-6)}` : "";
   return E("div",{style:{maxWidth:520,margin:"0 auto"}},
-    E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,marginBottom:4}},"⚙️ Settings"),
+    E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,marginBottom:4}},"⚙️ Settings"),
     E("div",{style:{fontSize:13,color:T.muted,marginBottom:28}},"Manage API keys and system configuration."),
     E(Card,{style:{marginBottom:20}},
       E(ST,null,"🛡️ Warranty & Return Policy"),
@@ -13638,7 +13563,7 @@ function InventoryValuation({ phones }) {
   const repairProfit = repairRevenue - repairPartsCost;
   return E("div",{style:{maxWidth:700,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"📊 Inventory Valuation"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"📊 Inventory Valuation"),
       E("div",{style:{display:"flex",gap:6}},
         E("button",{onClick:()=>setView("cost"),style:{background:view==="cost"?T.blue:"#F3F4F6",color:view==="cost"?"#fff":T.muted,border:"none",borderRadius:7,padding:"7px 14px",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},"Cost Value"),
         E("button",{onClick:()=>setView("retail"),style:{background:view==="retail"?T.blue:"#F3F4F6",color:view==="retail"?"#fff":T.muted,border:"none",borderRadius:7,padding:"7px 14px",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},"Retail Value")
@@ -13646,7 +13571,7 @@ function InventoryValuation({ phones }) {
     ),
     E("div",{style:{background:T.blue,borderRadius:14,padding:"20px 24px",marginBottom:20,color:"#fff"}},
       E("div",{style:{fontSize:13,opacity:0.8,marginBottom:4}},sv?"Total at cost":"Total at retail"),
-      E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:32}},fmtMoney(sv?grandCost:grandRetail)),
+      E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:32}},fmtMoney(sv?grandCost:grandRetail)),
       E("div",{style:{fontSize:11,opacity:0.7,marginTop:2}},"Includes phones under testing and needing repair (shown separately below)"),
       sv&&E("div",{style:{fontSize:12,opacity:0.7,marginTop:4}},`Retail: ${fmtMoney(grandRetail)} · Margin: ${fmtMoney(grandRetail-grandCost)}`)
     ),
@@ -13792,7 +13717,7 @@ function InventoryCount({ user, isOwner }) {
 
   if(!session)return E("div",{style:{maxWidth:600,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
-      E("div",null,E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"🔢 Stock Count"),
+      E("div",null,E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"🔢 Stock Count"),
         E("div",{style:{fontSize:12,color:T.muted,marginTop:4}},"Count your physical stock and reconcile with the system.")),
       E(Btn,{onClick:()=>{const init={};products.forEach(p=>{init[p.id]="";});setCounts(init);setSubmitted(false);setSession("active");}},"▶ Start Count")
     ),
@@ -13800,7 +13725,7 @@ function InventoryCount({ user, isOwner }) {
     reviewingCount&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,overflowY:"auto",padding:20}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:680,margin:"0 auto"}},
         E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18}},`📋 Review Count — ${reviewingCount.submittedBy}`),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18}},`📋 Review Count — ${reviewingCount.submittedBy}`),
           E("button",{onClick:()=>{setReviewingCount(null);setReviewEdits({});},style:{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#888"}},"✕")
         ),
         E("div",{style:{fontSize:12,color:T.muted,marginBottom:16}},`Submitted ${fmtDate(reviewingCount.createdAt)} · ${reviewingCount.totalCounted} items counted · ${reviewingCount.adjustments?.length||0} discrepancy(s)`),
@@ -13885,7 +13810,7 @@ function InventoryCount({ user, isOwner }) {
   return E("div",{style:{maxWidth:700,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
       E("div",null,
-        E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"🔢 Count in Progress"),
+        E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"🔢 Count in Progress"),
         E("div",{style:{fontSize:12,color:T.muted,marginTop:4}},`${counted.length} of ${products.length} counted · ${discrepancies.length} discrepancy(s)`)
       ),
       E("div",{style:{display:"flex",gap:8}},
@@ -13973,7 +13898,7 @@ function ImeiScanner({onDetected, onClose}) {
   return E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.6)",zIndex:2000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
     E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:400,width:"100%",maxHeight:"85vh",overflowY:"auto"}},
       E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}},
-        E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:17}},"📷 Scan IMEI"),
+        E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:17}},"📷 Scan IMEI"),
         E("button",{onClick:onClose,style:{background:"none",border:"none",fontSize:20,cursor:"pointer"}},"✕")
       ),
       E("div",{style:{fontSize:13,color:T.muted,marginBottom:12}},"Upload a photo of the IMEI label or barcode."),
@@ -14074,7 +13999,7 @@ function PurchasesLedgerView({ onBack }) {
 
   return E("div",{style:{maxWidth:760,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"📒 Purchases Ledger"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"📒 Purchases Ledger"),
       E("button",{onClick:onBack,style:{background:"none",border:"none",color:T.blue,fontWeight:700,fontSize:13,cursor:"pointer",padding:0}},"← Back")
     ),
     E("div",{style:{background:T.blueLt,borderRadius:8,padding:"10px 14px",marginBottom:16,fontSize:12,color:T.blue}},
@@ -14231,7 +14156,7 @@ function PurchasesTab() {
   const setPO = (k,v) => setPOS(p=>({...p,[k]:v}));
   const [editingPOId, setEditingPOId] = useState(null); // set while an existing, not-yet-received PO is being edited
   const [showAddLine, setShowAddLine] = useState(false);
-  const [newLine, setNewLineS] = useState({ name:"", category:"Like New Samsung", qty:"1", unitCost:"" });
+  const [newLine, setNewLineS] = useState({ name:"", category:"Like New Samsung", qty:"1", unitCost:"", productId:"" });
   const setNL = (k,v) => setNewLineS(p=>({...p,[k]:v}));
 
   useEffect(() => {
@@ -14247,9 +14172,9 @@ function PurchasesTab() {
 
   const addLine = () => {
     if (!newLine.name.trim()) { alert("Product name required."); return; }
-    const line = { id:Date.now().toString(), name:newLine.name.trim(), category:newLine.category, qty:parseInt(newLine.qty)||1, unitCost:parseFloat(newLine.unitCost)||0 };
+    const line = { id:Date.now().toString(), name:newLine.name.trim(), category:newLine.category, qty:parseInt(newLine.qty)||1, unitCost:parseFloat(newLine.unitCost)||0, ...(newLine.productId ? { productId:newLine.productId, scannedName:newLine.name.trim() } : {}) };
     setPO("lines", [...(po.lines||[]), line]);
-    setNewLineS({ name:"", category:"Like New Samsung", qty:"1", unitCost:"" });
+    setNewLineS({ name:"", category:"Like New Samsung", qty:"1", unitCost:"", productId:"" });
     setShowAddLine(false);
   };
 
@@ -14480,7 +14405,7 @@ function PurchasesTab() {
   const LabelPOModal = () => labelPO && E("div", { style:{ position:"fixed", inset:0, background:"rgba(0,0,0,0.5)", zIndex:1000, display:"flex", alignItems:"center", justifyContent:"center", padding:20 } },
     E("div", { style:{ background:"#fff", borderRadius:16, padding:24, maxWidth:560, width:"100%", maxHeight:"88vh", overflowY:"auto" } },
       E("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 } },
-        E("div", { style:{ fontFamily:"'Syne',sans-serif", fontWeight:800, fontSize:18 } }, "🏷️ Print labels"),
+        E("div", { style:{ fontFamily:"'Space Grotesk',sans-serif", fontWeight:800, fontSize:18 } }, "🏷️ Print labels"),
         E("button", { onClick:()=>setLabelPO(null), style:{ background:"none", border:"none", fontSize:20, cursor:"pointer" } }, "✕")
       ),
       E("div", { style:{ fontSize:12, color:T.muted, marginBottom:12 } }, `${labelPO.po.supplier||""}${labelPO.po.poRef?` — ${labelPO.po.poRef}`:""}. Labels use the current catalog price (variable-price items follow your label setting).`),
@@ -14507,7 +14432,7 @@ function PurchasesTab() {
   const PODetail = () => viewingPO && E("div", { style:{ position:"fixed", inset:0, background:"rgba(0,0,0,0.5)", zIndex:1000, display:"flex", alignItems:"center", justifyContent:"center", padding:20 } },
     E("div", { style:{ background:"#fff", borderRadius:16, padding:24, maxWidth:560, width:"100%", maxHeight:"88vh", overflowY:"auto" } },
       E("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16 } },
-        E("div", { style:{ fontFamily:"'Syne',sans-serif", fontWeight:800, fontSize:18 } }, "📄 Purchase Order"),
+        E("div", { style:{ fontFamily:"'Space Grotesk',sans-serif", fontWeight:800, fontSize:18 } }, "📄 Purchase Order"),
         E("button", { onClick:()=>setViewingPO(null), style:{ background:"none", border:"none", fontSize:20, cursor:"pointer" } }, "✕")
       ),
       viewingPO.status==="Voided" && E("div", { style:{ background:T.redLt, borderRadius:8, padding:"8px 14px", marginBottom:12, fontSize:12, color:T.red, fontWeight:700 } }, `🚫 Voided: ${viewingPO.voidReason||""}`),
@@ -14551,7 +14476,7 @@ function PurchasesTab() {
   // catalog — lets staff pick exactly which units/stock to undo before anything is touched.
   const VoidReviewModal = () => voidReview && E("div", { style:{ position:"fixed", inset:0, background:"rgba(0,0,0,0.5)", zIndex:1100, display:"flex", alignItems:"center", justifyContent:"center", padding:20 } },
     E("div", { style:{ background:"#fff", borderRadius:16, padding:24, maxWidth:560, width:"100%", maxHeight:"88vh", overflowY:"auto" } },
-      E("div", { style:{ fontFamily:"'Syne',sans-serif", fontWeight:800, fontSize:18, marginBottom:6 } }, "🚫 Void Received PO — Review Inventory"),
+      E("div", { style:{ fontFamily:"'Space Grotesk',sans-serif", fontWeight:800, fontSize:18, marginBottom:6 } }, "🚫 Void Received PO — Review Inventory"),
       E("div", { style:{ fontSize:13, color:T.muted, marginBottom:16, lineHeight:1.5 } },
         `"${voidReview.po.supplier}"${voidReview.po.poRef?` — ${voidReview.po.poRef}`:""} was already received. Choose what to undo below — anything left unchecked, or with "Reduce by" at 0, stays exactly as it is.`
       ),
@@ -14604,7 +14529,7 @@ function PurchasesTab() {
   // ── New PO Form ─────────────────────────────────────────────────────────────
   if (view==="new") return E("div", { style:{ maxWidth:640, margin:"0 auto" } },
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},editingPOId?"✏️ Edit Purchase Order":"📄 New Purchase Order"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},editingPOId?"✏️ Edit Purchase Order":"📄 New Purchase Order"),
       E("button",{onClick:()=>{ if(editingPOId){ setEditingPOId(null); setPOS(emptyPO()); } setView("pos"); },style:{background:"none",border:"none",color:T.blue,fontWeight:700,fontSize:13,cursor:"pointer",padding:0}},"← Back")
     ),
     E(Card,{style:{marginBottom:16,border:`1.5px dashed ${T.blue}`,background:T.blueLt}},
@@ -14640,7 +14565,12 @@ function PurchasesTab() {
       ),
       showAddLine && E("div",{style:{background:"#F9FAFB",borderRadius:8,padding:14,marginBottom:12}},
         E("div",{style:{display:"grid",gridTemplateColumns:"2fr 1fr",gap:10,marginBottom:10}},
-          E(Field,{label:"Product Name",required:true},E(Input,{placeholder:"e.g. Like New Samsung S23 Black",value:newLine.name,onChange:e=>setNL("name",e.target.value)}),
+          E(Field,{label:"Product Name",required:true},E(Input,{placeholder:"Search your catalog, or type a new item name",value:newLine.name,onChange:e=>setNewLineS(p=>({...p,name:e.target.value,productId:""}))}),
+            (()=>{ if(newLine.productId) return E("div",{style:{fontSize:11,color:T.green,fontWeight:600,marginTop:4}},"✓ Matched to your catalog item — it will restock that product when received. ",E("button",{onClick:()=>setNewLineS(p=>({...p,productId:""})),style:{background:"none",border:"none",color:T.blue,cursor:"pointer",fontSize:11}},"clear"));
+              const hits=catalogSearch(catalog,newLine.name,10); if(!newLine.name.trim()) return null;
+              if(!hits.length) return E("div",{style:{fontSize:11,color:T.amber,fontWeight:600,marginTop:4}},"＋ Not in your catalog — it will be created as a new item when received.");
+              return E("div",{style:{border:`1px solid ${T.border}`,borderRadius:8,marginTop:4,maxHeight:220,overflowY:"auto",background:"#fff"}},
+                hits.map(h=>E("div",{key:h.id,onClick:()=>setNewLineS(p=>({...p,name:h.name,category:h.category||p.category,productId:h.id,unitCost:p.unitCost||(h.cost?String(h.cost):"")})),style:{padding:"8px 10px",fontSize:13,cursor:"pointer",borderBottom:`1px solid ${T.border}`}},h.name,E("span",{style:{fontSize:10,color:T.muted,marginLeft:6}},`${h.category||""} · stock ${getAvailableStock(h)}`)))); })(),
             (()=>{ const sg=suggestParentModel(catalog,newLine); if(!sg) return null; const ex=catalog.find(p=>p.parentId===sg.parentId&&String(p.variant||"").toLowerCase()===sg.model.toLowerCase());
               return E("div",{style:{fontSize:11,color:T.green,fontWeight:600,marginTop:4}},ex?`✓ Existing model of ${sg.parentName} — this will restock it.`:`✓ New model of ${sg.parentName} — it will be added under that case when received.`); })()),
           E(Field,{label:"Category"},E(Sel,{value:newLine.category,onChange:e=>setNL("category",e.target.value)},LOYVERSE_ALL_CATS.map(c=>E("option",{key:c,value:c},c))))
@@ -14700,14 +14630,14 @@ function PurchasesTab() {
     view==="ai"&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:500,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"40px 20px",overflowY:"auto"}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:680,width:"100%"}},
         E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18}},"🤖 AI Invoice Scanner"),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18}},"🤖 AI Invoice Scanner"),
           E("button",{onClick:()=>setView("pos"),style:{background:"none",border:"none",fontSize:20,cursor:"pointer"}},"✕")
         ),
         E(InvoiceImporter,{onDone:()=>setView("pos")})
       )
     ),
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"💸 Purchases"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"💸 Purchases"),
       E("div",{style:{display:"flex",gap:8}},
         E(Btn,{variant:"ghost",style:{fontSize:12},onClick:()=>setView("ledger")},"📒 Purchases Ledger"),
         E(Btn,{variant:"ghost",style:{fontSize:12},onClick:()=>setView("ai")},"🤖 AI Invoice"),
@@ -15017,7 +14947,7 @@ function ReceiveStockTab({ onCatalogUpdate }) {
     }),
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
       E("button",{onClick:()=>{setView("choose");setSelectedPO(null);setReceiveLines([]);},style:{background:"none",border:"none",color:T.blue,fontWeight:700,fontSize:13,cursor:"pointer",padding:0}},"← Back"),
-      E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18}},selectedPO?`Receiving PO — ${selectedPO.poRef||selectedPO.supplier}`:"Receiving Stock")
+      E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18}},selectedPO?`Receiving PO — ${selectedPO.poRef||selectedPO.supplier}`:"Receiving Stock")
     ),
     // Flag all for testing
     E("div",{style:{background:T.amberLt,border:`1px solid #FDE68A`,borderRadius:8,padding:"10px 14px",marginBottom:16,display:"flex",justifyContent:"space-between",alignItems:"center"}},
@@ -15061,7 +14991,11 @@ function ReceiveStockTab({ onCatalogUpdate }) {
             )
           ),
           E("div",{style:{marginBottom:10}},
-            E(Input,{placeholder:"🔍 Search cases — number, name or phone model (e.g. 45, otterbox, S23)",value:line.attrQ||"",onChange:e=>{const v=e.target.value; setReceiveLines(prev=>prev.map((l,i)=>i===li?{...l,attrQ:v}:l));},style:{...iS,marginBottom:6}}),
+            E(Input,{placeholder:"🔍 Search any item — name, number, model, SKU or barcode (e.g. 45, otterbox, S23 glass, 25W)",value:line.attrQ||"",onChange:e=>{const v=e.target.value; setReceiveLines(prev=>prev.map((l,i)=>i===li?{...l,attrQ:v}:l));},style:{...iS,marginBottom:6}}),
+            (()=>{ const hits=catalogSearch(catalog,line.attrQ,12,{skipImei:!isImei}); if(!String(line.attrQ||"").trim()) return null;
+              if(!hits.length) return E("div",{style:{fontSize:11,color:T.amber,margin:"0 0 6px"}},"No catalog item matches that search.");
+              return E("div",{style:{border:`1px solid ${T.border}`,borderRadius:8,marginBottom:8,maxHeight:220,overflowY:"auto",background:"#fff"}},
+                hits.map(h=>E("div",{key:h.id,onClick:()=>setReceiveLines(prev=>prev.map((l,i)=>i===li?{...l,matchedProductId:h.id,isNew:false,addModel:false,attrQ:""}:l)),style:{padding:"8px 10px",fontSize:13,cursor:"pointer",borderBottom:`1px solid ${T.border}`,background:h.id===line.matchedProductId?T.greenLt:"transparent"}},h.parentName&&h.variant?`${h.parentName} — ${h.variant}`:h.name,E("span",{style:{fontSize:10,color:T.muted,marginLeft:6}},`${h.category||""} · stock ${getAvailableStock(h)}`)))); })(),
             E(Field,{label:"Attributing To"},
               E(Sel,{
                 value: line.addModel ? "__newmodel" : (line.matchedProductId||""),
@@ -15138,7 +15072,7 @@ function ReceiveStockTab({ onCatalogUpdate }) {
 
   // ── Choose receive method ───────────────────────────────────────────────────
   return E("div",{style:{maxWidth:600,margin:"0 auto"}},
-    E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,marginBottom:8}},"📥 Receive Stock"),
+    E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,marginBottom:8}},"📥 Receive Stock"),
     E("div",{style:{fontSize:13,color:T.muted,marginBottom:20}},"Select an open purchase order to receive stock against."),
     pos.length===0
       ?E("div",{style:{textAlign:"center",padding:"40px 20px",background:"#F9FAFB",borderRadius:12,color:T.muted}},
@@ -15365,7 +15299,7 @@ function CatalogSubTab({ catalog, saveCatalogFn, onSelectPhone }) {
     mv && E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:520,width:"100%",maxHeight:"88vh",overflowY:"auto"}},
         E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18}},"↔️ Move stock"),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18}},"↔️ Move stock"),
           E("button",{onClick:()=>setMv(null),style:{background:"none",border:"none",fontSize:20,cursor:"pointer"}},"✕")),
         E("div",{style:{fontSize:13,marginBottom:12}},"From: ",E("strong",null,mv.product.name)," · in stock: ",E("strong",null,mv.product.stock||0)),
         E(Field,{label:"How many to move"},E(Input,{type:"number",min:1,max:mv.product.stock||0,value:mv.qty,onChange:e=>setMv(m=>({...m,qty:e.target.value}))})),
@@ -15379,7 +15313,7 @@ function CatalogSubTab({ catalog, saveCatalogFn, onSelectPhone }) {
           E(Btn,{variant:"ghost",onClick:()=>setMv(null)},"Cancel"),
           E(Btn,{disabled:mvBusy||!mv.targetId||!(parseInt(mv.qty)>0),onClick:doMoveStock},mvBusy?"Moving…":"Move stock")))),
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"Catalog ",E("span",{style:{fontSize:14,color:T.muted,fontWeight:400}},`· ${catalog.length} products`)),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"Catalog ",E("span",{style:{fontSize:14,color:T.muted,fontWeight:400}},`· ${catalog.length} products`)),
       E("div",{style:{display:"flex",gap:8}},
         E(Btn,{variant:selMode?"primary":"ghost",onClick:()=>selMode?exitSel():setSelMode(true)},selMode?"✕ Done selecting":"☑️ Select"),
         E(Btn,{onClick:()=>{setShowAddForm(s=>!s);setEditingProduct(null);setFormS(emptyForm());}},showAddForm?"✕ Cancel":"+ Add Product"))
@@ -15633,7 +15567,7 @@ function MissingCostsTool({ catalog, onCatalogUpdate }) {
 
   return E("div",{style:{maxWidth:760,margin:"0 auto"}},
     E("div",{style:{marginBottom:12}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"💲 Missing Costs"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"💲 Missing Costs"),
       E("div",{style:{fontSize:12,color:T.muted,marginTop:4}},`${rows.length} product${rows.length!==1?"s":""} in stock with no cost — selling them currently books 100% profit.`)),
     E("div",{style:{background:T.blueLt,borderRadius:8,padding:"10px 14px",marginBottom:12,fontSize:12,color:T.blue}},
       "Best: enter the real cost from the supplier invoice. If that's gone, estimate from selling price. Either way this only corrects future sales and inventory valuation — items already sold keep the cost they were sold with, and nothing is added to the Purchases Ledger (it's a re-valuation of existing stock, not a new purchase)."),
@@ -15827,7 +15761,7 @@ function SoldPhonesSubTab({ catalog, saveCatalogFn }) {
     swap && E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:520,width:"100%",maxHeight:"90vh",overflowY:"auto"}},
         E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}},
-          E("div",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:18}},"🔁 Swap unit on receipt"),
+          E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18}},"🔁 Swap unit on receipt"),
           E("button",{onClick:()=>setSwap(null),style:{background:"none",border:"none",fontSize:20,cursor:"pointer"}},"✕")),
         E("div",{style:{fontSize:12,color:T.muted,marginBottom:12,lineHeight:1.5}},`Receipt ${swap.u.saleId} currently shows ${swap.p.name}, IMEI ${swap.u.imei||"—"}. Enter the phone that was really sold. The receipt keeps its number, date and price; its IMEI, name and cost change, and the unit shown now goes back to Available.`),
         E(Field,{label:"Right phone's IMEI",required:true},E(Input,{value:sw.imei,inputMode:"numeric",onChange:e=>{ const val=e.target.value.replace(/\s/g,""); setSw(v=>({...v,imei:val})); if(sw.poId) poPick(sw.poId,val); },placeholder:"15-digit IMEI"})),
@@ -16011,7 +15945,7 @@ function UnitTestingQueue({ catalog: catalogProp, onCatalogUpdate }) {
 
   return E("div",{style:{maxWidth:680,margin:"0 auto"}},
     E("div",{style:{marginBottom:20}},
-      E("h2",{style:{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:20,margin:0}},"🔬 Testing Queue"),
+      E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"🔬 Testing Queue"),
       E("div",{style:{fontSize:12,color:T.muted,marginTop:4}},`${queue.length} unit${queue.length!==1?"s":""} awaiting testing`)
     ),
     dupGroups.length>0 && E("div",{style:{background:T.amberLt,border:"1px solid #FDE68A",borderRadius:10,padding:"12px 16px",marginBottom:16}},
@@ -16050,17 +15984,47 @@ function UnitTestingQueue({ catalog: catalogProp, onCatalogUpdate }) {
   );
 }
 
+
+// Remove emoji/pictographs from everything drawn on screen (display only; stored data is untouched)
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{2712}\u{2719}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}↩↪\u{FE0F}\u{200D}\u{20E3}]/gu;
+const EMOJI_WORD = { "\u270F": "Edit", "\u{1F5D1}": "Delete", "\u{1F441}": "View", "\u2795": "Add", "\u2705": "Done", "\u{1F4F7}": "Photo", "\u{1F3F7}": "Label", "\u{1F4C1}": "Files", "\u{1F4BE}": "Save", "\u{1F4C4}": "Document", "\u{1F6A9}": "Flag", "\u274C": "Remove", "\u2716": "Remove" };
+function installEmojiSanitizer() {
+  if (window.__tppSan) return; window.__tppSan = true;
+  const cleanText = (n) => { const v = n.nodeValue; if (!v || !EMOJI_RE.test(v)) { EMOJI_RE.lastIndex = 0; return; } EMOJI_RE.lastIndex = 0; const c = v.replace(EMOJI_RE, "").replace(/^[  ]{2,}/, " ").replace(/ {2,}/g, " "); if (c.trim() === "") { const pe = n.parentNode; const inBtn = pe && (pe.tagName === "BUTTON" || pe.tagName === "A" || (pe.closest && pe.closest("button"))); const w = EMOJI_WORD[v.replace(/[\uFE0F\s]/g, "")]; n.nodeValue = inBtn ? (w || "Open") : ""; return; } if (c !== v) n.nodeValue = c; };
+  const cleanEl = (el) => { ["placeholder", "title", "aria-label"].forEach(a => { const v = el.getAttribute && el.getAttribute(a); if (v && EMOJI_RE.test(v)) { el.setAttribute(a, v.replace(EMOJI_RE, "").trim()); } EMOJI_RE.lastIndex = 0; }); };
+  const walk = (root) => {
+    if (root.nodeType === 3) { cleanText(root); return; }
+    if (root.nodeType !== 1) return;
+    const tag = root.tagName; if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA") return;
+    cleanEl(root);
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: n => (n.nodeType === 1 && (n.tagName === "SCRIPT" || n.tagName === "STYLE" || n.tagName === "TEXTAREA")) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    let n; while ((n = tw.nextNode())) { if (n.nodeType === 3) cleanText(n); else cleanEl(n); }
+  };
+  const mo = new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData") cleanText(m.target); else m.addedNodes.forEach(walk); } });
+  const start = () => { const r = document.getElementById("root"); if (!r) return setTimeout(start, 100); walk(r); mo.observe(r, { childList: true, subtree: true, characterData: true }); };
+  start();
+}
 function App() {
+  useEffect(()=>{ installEmojiSanitizer(); },[]);
   const [user, setUser] = useState(null);
   useEffect(()=>{ loadWarrantySettings(); },[]);
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("style", null, `
-        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-        body{font-family:'DM Sans',sans-serif;background:#F8F9FB;color:#111827;}
-        input,textarea,select,button{font-family:'DM Sans',sans-serif;}
-        input::placeholder,textarea::placeholder{color:#9CA3AF;}
-        input:focus,textarea:focus,select:focus{outline:2px solid rgba(26,86,219,0.2);outline-offset:0;border-color:#1A56DB!important;}
-        ::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:#E5E7EB;border-radius:3px;}
+        body{font-family:'Inter',sans-serif;background:#f3f6fa;color:#0f172a;-webkit-font-smoothing:antialiased;}
+        input,textarea,select,button{font-family:'Inter',sans-serif;}
+        input::placeholder,textarea::placeholder{color:#94a3b8;}
+        input:focus,textarea:focus,select:focus{outline:none;border-color:#0e88bd!important;background:#fff!important;box-shadow:0 0 0 4px rgba(14,136,189,0.12);}
+        ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px;}
+        button{transition:transform .15s ease,box-shadow .15s ease,filter .15s ease,background .15s ease;}
+        button:hover:not(:disabled){filter:brightness(1.04);}
+        .tpp-pill:hover{background:#eef2f6!important;}
+        .tpp-nav::-webkit-scrollbar{display:none;}.tpp-nav{scrollbar-width:none;}
+        select option{background:#fff;color:#0f172a;}
+        select:not([style*='border']){border:1.5px solid rgba(15,23,42,0.09);background:#f8fafc;border-radius:10px;padding:10px 12px;font-size:14px;color:#0f172a;}
+        input:not([type=checkbox]):not([type=radio]):not([type=file]):not([style*='border']){border:1.5px solid rgba(15,23,42,0.09);background:#f8fafc;border-radius:10px;padding:10px 14px;font-size:14px;color:#0f172a;}
+        input[type=checkbox],input[type=radio]{accent-color:#0e88bd;}
+        @media (max-width:640px){.tpp-nav{padding:8px 10px!important;}}
       `), !user ? /*#__PURE__*/React.createElement(Login, {
     onSelect: setUser
   }) : user.role === "owner" ? /*#__PURE__*/React.createElement(OwnerShell, {
