@@ -10286,7 +10286,7 @@ function StaffShell({
       background: T.bg,
       color: T.text
     }
-  }, /*#__PURE__*/React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 50 } }, /*#__PURE__*/React.createElement(AppHeader, { subtitle: "Logged in as " + user.name, onLogout: onLogout, exitLabel: "Switch" }), /*#__PURE__*/React.createElement(TabNav, { tabs: tabs, tab: tab, onSelect: setTab })), user?.role === "staff" && /*#__PURE__*/React.createElement(ChecklistBanner, { onOpen: () => setTab("checklist") }), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(AppHeader, { subtitle: "Logged in as " + user.name, onLogout: onLogout, exitLabel: "Switch" }), /*#__PURE__*/React.createElement(TabNav, { tabs: tabs, tab: tab, onSelect: setTab })), user?.role === "staff" && /*#__PURE__*/React.createElement(ChecklistBanner, { onOpen: () => setTab("checklist") }), /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "24px 20px 60px",
       maxWidth: 960,
@@ -10563,7 +10563,7 @@ function OwnerShell({
       background: T.bg,
       color: T.text
     }
-  }, /*#__PURE__*/React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 50 } }, /*#__PURE__*/React.createElement(AppHeader, { subtitle: "Owner dashboard · Kingston, Jamaica", stats: [["EOD", data.eod.length], ["Expenses", data.expenses.length], ["Phones", data.phones.length]], onRefresh: fetchAll, onLogout: onLogout, exitLabel: "Exit" }), /*#__PURE__*/React.createElement(TabNav, { tabs: ownerTabs, tab: tab, onSelect: id => { setTab(id); setPv("list"); } })), /*#__PURE__*/React.createElement(OwnerBanner, { onChecklist: () => setTab("checklist"), onWeekly: () => setTab("weekly") }), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(AppHeader, { subtitle: "Owner dashboard · Kingston, Jamaica", stats: [["EOD", data.eod.length], ["Expenses", data.expenses.length], ["Phones", data.phones.length]], onRefresh: fetchAll, onLogout: onLogout, exitLabel: "Exit" }), /*#__PURE__*/React.createElement(TabNav, { tabs: ownerTabs, tab: tab, onSelect: id => { setTab(id); setPv("list"); } })), /*#__PURE__*/React.createElement(OwnerBanner, { onChecklist: () => setTab("checklist"), onWeekly: () => setTab("weekly") }), /*#__PURE__*/React.createElement("div", {
     style: {
       maxWidth: 960,
       margin: "0 auto",
@@ -12970,10 +12970,18 @@ const NAV_ICONS = {
 const NavIcon = ({ id, size = 16 }) => React.createElement("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", style: { flexShrink: 0 }, dangerouslySetInnerHTML: { __html: NAV_ICONS[id] || '<circle cx="12" cy="12" r="3"/>' } });
 const stripEmoji = (t) => String(t || "").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{2712}\u{2719}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}↩↪\u{FE0F}\u{200D}\u{20E3}]/gu, "").replace(/\s+/g, " ").trim();
 function TabNav({ tabs, tab, onSelect }) {
-  const E = React.createElement;
-  return E("div", { style: { background: "#fff", borderBottom: "1px solid " + T.border, position: "sticky", top: 0, zIndex: 40 } },
-    E("div", { className: "tpp-nav", style: { maxWidth: 1000, margin: "0 auto", display: "flex", gap: 4, overflowX: "auto", padding: "10px 16px" } },
-      tabs.map(t => { const on = tab === t.id; return E("button", { key: t.id, className: on ? "" : "tpp-pill", onClick: () => onSelect(t.id), style: { display: "inline-flex", alignItems: "center", gap: 7, flexShrink: 0, border: "none", cursor: "pointer", borderRadius: 99, padding: "8px 14px", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", background: on ? GRAD : "transparent", color: on ? "#fff" : T.muted, boxShadow: on ? "0 6px 16px -6px rgba(14,136,189,0.6)" : "none" } }, E(NavIcon, { id: t.id }), stripEmoji(t.label)); })));
+  const E = React.createElement; const ref = React.useRef(null);
+  const [edge, setEdge] = React.useState({ l: false, r: true });
+  const upd = () => { const el = ref.current; if (!el) return; setEdge({ l: el.scrollLeft > 4, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 }); };
+  React.useEffect(() => { upd(); const el = ref.current; if (!el) return; const w = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); } }; el.addEventListener("wheel", w, { passive: false }); window.addEventListener("resize", upd); return () => { el.removeEventListener("wheel", w); window.removeEventListener("resize", upd); }; }, []);
+  React.useEffect(() => { const el = ref.current; const on = el && el.querySelector("[data-on='1']"); if (on && el) { const a = on.offsetLeft - 40, b = on.offsetLeft + on.offsetWidth + 40; if (a < el.scrollLeft) el.scrollLeft = a; else if (b > el.scrollLeft + el.clientWidth) el.scrollLeft = b - el.clientWidth; } upd(); }, [tab]);
+  const go = d => { const el = ref.current; if (el) el.scrollBy({ left: d * Math.max(200, el.clientWidth * 0.6), behavior: "smooth" }); };
+  const arrow = (side, show, d) => show && E("button", { onClick: () => go(d), "aria-label": side, style: { position: "absolute", top: 0, bottom: 0, [side]: 0, width: 38, border: "none", cursor: "pointer", color: T.text, zIndex: 2, background: "linear-gradient(" + (side === "left" ? "90deg" : "270deg") + ",#fff 60%,rgba(255,255,255,0))", display: "flex", alignItems: "center", justifyContent: side === "left" ? "flex-start" : "flex-end", padding: "0 6px" } }, E("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" }, E("path", { d: side === "left" ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6" })));
+  return E("div", { style: { background: "#fff", borderBottom: "1px solid " + T.border, position: "relative" } },
+    E("div", { style: { maxWidth: 1000, margin: "0 auto", position: "relative" } },
+      arrow("left", edge.l, -1), arrow("right", edge.r, 1),
+      E("div", { ref: ref, onScroll: upd, className: "tpp-nav", style: { display: "flex", gap: 4, overflowX: "auto", padding: "10px 16px", WebkitOverflowScrolling: "touch" } },
+        tabs.map(t => { const on = tab === t.id; return E("button", { key: t.id, "data-on": on ? "1" : "0", className: on ? "" : "tpp-pill", onClick: () => onSelect(t.id), style: { display: "inline-flex", alignItems: "center", gap: 7, flexShrink: 0, border: "none", cursor: "pointer", borderRadius: 99, padding: "8px 14px", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", background: on ? GRAD : "transparent", color: on ? "#fff" : T.muted, boxShadow: on ? "0 6px 16px -6px rgba(14,136,189,0.6)" : "none" } }, E(NavIcon, { id: t.id }), stripEmoji(t.label)); }))));
 }
 function AppHeader({ subtitle, stats, onRefresh, onLogout, exitLabel }) {
   const E = React.createElement;
@@ -13026,7 +13034,7 @@ function ToDoTab({ isOwner }) {
             t.source==="system"&&E("span",{style:{fontSize:10,background:T.amberLt,color:T.amber,borderRadius:4,padding:"1px 5px",marginRight:6,fontWeight:700}},"SYSTEM"),
             t.source==="manual"&&E("span",{style:{fontSize:10,background:T.blueLt,color:T.blue,borderRadius:4,padding:"1px 5px",marginRight:6}},"MANUAL"),
             E("span",{style:{fontSize:13,whiteSpace:"pre-wrap"}},t.text),
-            t.receivedStock&&E("div",{style:{marginTop:6}},E(Btn,{variant:"ghost",style:{fontSize:11,padding:"3px 8px"},onClick:()=>{const r=t.receivedStock;const txt=`Supplier: ${r.supplier}\nDate received: ${String(r.at).slice(0,10)}\n`+r.lines.map(l=>`- ${l.qty} x ${l.item}${l.imeis&&l.imeis.length?` | IMEI: ${l.imeis.join(", ")}`:""}${l.note?` | ${l.note}`:""}`).join("\n");try{navigator.clipboard.writeText(txt).then(()=>alert("Copied — paste it to Claude to make the invoice."));}catch(e){prompt("Copy this:",txt);}}},"📋 Copy for invoice")),
+            t.receivedStock&&E("div",{style:{marginTop:6}},E(Btn,{variant:"ghost",style:{fontSize:11,padding:"3px 8px"},onClick:()=>{const r=t.receivedStock;const txt=`Supplier: ${r.supplier}\nDate received: ${String(r.at).slice(0,10)}\n`+r.lines.map(l=>`- ${l.qty} x ${l.item}${l.imeis&&l.imeis.length?` | IMEI: ${l.imeis.join(", ")}`:""}${l.note?` | ${l.note}`:""}`).join("\n");try{navigator.clipboard.writeText(txt).then(()=>alert("Copied — paste it to Claude to make the invoice."));}catch(e){prompt("Copy this:",txt);}}},"Copy for invoice"),(()=>{const all=(t.receivedStock.lines||[]).flatMap(l=>l.imeis||[]);if(!all.length)return null;return E(Btn,{variant:"ghost",style:{fontSize:11,padding:"3px 8px",marginLeft:6},onClick:()=>{const txt=all.join("\n");try{navigator.clipboard.writeText(txt).then(()=>alert("Copied "+all.length+" IMEI numbers (one per line)."));}catch(e){prompt("Copy this:",txt);}}},"Copy all IMEI numbers ("+all.length+")");})()),
             E("div",{style:{fontSize:10,color:T.muted,marginTop:4}},fmtDate(t.createdAt))
           ),
           isOwner&&E(Btn,{variant:"ghost",style:{fontSize:11,padding:"4px 8px"},onClick:()=>resolve(t.id)},"✓ Done")
@@ -13175,27 +13183,28 @@ function PayrollManager() {
   })();
   const saveShiftEdit = async () => {
     if(!editNote.trim()){alert("Please enter a reason for the edit.");return;}
-    const base=new Date(editingShift.clockIn).toDateString();
-    const applyT=(iso,t)=>t?new Date(`${base} ${t}`).toISOString():iso;
+    if(editingShift.clockOut && new Date(editingShift.clockOut)<=new Date(editingShift.clockIn)){alert("Clock Out must be after Clock In.");return;}
+    const hrsLong=editingShift.clockOut?(new Date(editingShift.clockOut)-new Date(editingShift.clockIn))/36e5:0;
+    if(hrsLong>16 && !confirm("This shift is "+hrsLong.toFixed(1)+" hours long. Save anyway?")) return;
     const updatedShift={...editingShift,editNote,editedAt:new Date().toISOString()};
     const all=await loadArr("tpp-shifts");
     await save("tpp-shifts",all.map(x=>x.id===editingShift.id?updatedShift:x));
     setShifts(prev=>prev.map(x=>x.id===editingShift.id?updatedShift:x));
     setEditingShift(null);setEditNoteS("");
   };
-  const fmt24=(iso)=>iso?new Date(iso).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",hour12:false}):"";
-  const applyTime=(field,val)=>{if(!val)return;const base=new Date(editingShift.clockIn).toDateString();setEditingShift(prev=>({...prev,[field]:new Date(`${base} ${val}`).toISOString()}));};
+  const fmt24=(iso)=>{ if(!iso) return ""; const d=new Date(iso); if(isNaN(d)) return ""; const z=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+  const applyTime=(field,val)=>{ if(!val){ if(field!=="clockIn") setEditingShift(prev=>({...prev,[field]:null})); return; } const d=new Date(val); if(isNaN(d)) return; setEditingShift(prev=>({...prev,[field]:d.toISOString()})); };
 
   return E("div",{style:{maxWidth:640,margin:"0 auto"}},
     editingShift&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
       E("div",{style:{background:"#fff",borderRadius:16,padding:24,maxWidth:440,width:"100%"}},
         E("div",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:18,marginBottom:4}},"✏️ Edit Shift"),
-        E("div",{style:{fontSize:13,color:T.muted,marginBottom:16}},editingShift.staffName," · ",new Date(editingShift.clockIn).toLocaleDateString()),
+        E("div",{style:{fontSize:13,color:T.muted,marginBottom:16}},editingShift.staffName," · ",editingShift.clockOut?("Length: "+fmtDuration(editingShift.clockIn,editingShift.clockOut)):"Still clocked in"),
         E("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:12}},
-          E(Field,{label:"Clock In"},E("input",{type:"time",value:fmt24(editingShift.clockIn),onChange:e=>applyTime("clockIn",e.target.value),style:{...iS,padding:"8px"}})),
-          E(Field,{label:"Lunch Out"},E("input",{type:"time",value:fmt24(editingShift.lunchOut)||"",onChange:e=>applyTime("lunchOut",e.target.value),style:{...iS,padding:"8px"}})),
-          E(Field,{label:"Lunch Back"},E("input",{type:"time",value:fmt24(editingShift.lunchBack)||"",onChange:e=>applyTime("lunchBack",e.target.value),style:{...iS,padding:"8px"}})),
-          E(Field,{label:"Clock Out"},E("input",{type:"time",value:fmt24(editingShift.clockOut)||"",onChange:e=>applyTime("clockOut",e.target.value),style:{...iS,padding:"8px"}}))
+          E(Field,{label:"Clock In"},E("input",{type:"datetime-local",value:fmt24(editingShift.clockIn),onChange:e=>applyTime("clockIn",e.target.value),style:{...iS,padding:"8px"}})),
+          E(Field,{label:"Lunch Out"},E("input",{type:"datetime-local",value:fmt24(editingShift.lunchOut)||"",onChange:e=>applyTime("lunchOut",e.target.value),style:{...iS,padding:"8px"}})),
+          E(Field,{label:"Lunch Back"},E("input",{type:"datetime-local",value:fmt24(editingShift.lunchBack)||"",onChange:e=>applyTime("lunchBack",e.target.value),style:{...iS,padding:"8px"}})),
+          E(Field,{label:"Clock Out"},E("input",{type:"datetime-local",value:fmt24(editingShift.clockOut)||"",onChange:e=>applyTime("clockOut",e.target.value),style:{...iS,padding:"8px"}}))
         ),
         E(Field,{label:"Reason for edit (required)"},E(Input,{placeholder:"e.g. Staff forgot to clock out",value:editNote,onChange:e=>setEditNoteS(e.target.value)})),
         E("div",{style:{display:"flex",gap:8,marginTop:14}},
@@ -13242,7 +13251,7 @@ function PayrollManager() {
                 s.editNote&&E("div",{style:{fontSize:10,color:T.blue,fontStyle:"italic",marginTop:2}},"Edit note: ",s.editNote)
               ),
               E("div",{style:{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4}},
-                s.clockOut&&E("div",{style:{fontWeight:700}},fmtDuration(s.clockIn,s.clockOut)),
+                s.clockOut&&E("div",{style:{fontWeight:700,color:((new Date(s.clockOut)-new Date(s.clockIn))/36e5>14)?T.red:undefined}},fmtDuration(s.clockIn,s.clockOut),((new Date(s.clockOut)-new Date(s.clockIn))/36e5>14)&&E("div",{style:{fontSize:10,fontWeight:700,color:T.red}},"Check - too long")),
                 E("div",{style:{display:"flex",gap:6}},
                   s.earlyFlag&&!s.approved&&E(Btn,{style:{fontSize:10,padding:"4px 8px"},onClick:async()=>{const updated=[...shifts];const idx2=shifts.findIndex(x=>x.id===s.id);if(idx2>=0){updated[idx2]={...s,approved:true};const all=await loadArr("tpp-shifts");await save("tpp-shifts",all.map(x=>x.id===s.id?{...x,approved:true}:x));setShifts(updated);flash("Early clock-in approved ✓");}}},"✅ Approve"),
                   E(Btn,{variant:"ghost",style:{fontSize:10,padding:"4px 8px"},onClick:()=>setEditingShift({...s})},"✏️ Edit")
