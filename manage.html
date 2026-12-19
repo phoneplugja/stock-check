@@ -8605,7 +8605,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
     let bdStamp=null;
     if(useBd){
       const today=todayStr(), monthStart=addDaysStr(today,-30);
-      if(isExchange||isReturn||appliedCredit||cart.some(i=>i.type==="ticket")){alert("Backdating is only for normal sales. Turn it off for exchanges, returns, store-credit sales and repair payments.");return;}
+      if(isExchange||isReturn||appliedCredit){alert("Backdating is only for normal sales and repair payments. Turn it off for exchanges, returns and store-credit sales.");return;}
       if(!/^\d{4}-\d{2}-\d{2}$/.test(bdDate)||bdDate>=today||bdDate<monthStart){alert(`Pick a date earlier than today and within the last 30 days (${monthStart} to ${addDaysStr(today,-1)}).`);return;}
       if(bdReason.trim().length<3){alert("Enter the reason this sale is being backdated.");return;}
       let eodNote="";
@@ -8735,13 +8735,13 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
           const updatedTickets=allTickets.map(t=>{
             if(t.id!==ticketItem.ticketId)return t;
             const newPaid=(t.totalPaid||0)+amt;
-            let nt={...t,deposits:[...(t.deposits||[]),{saleId,amount:amt,date:todayStr(),final:isFinalPay}],totalPaid:newPaid,updatedAt:new Date().toISOString()};
+            let nt={...t,deposits:[...(t.deposits||[]),{saleId,amount:amt,date:useBd?bdDate:todayStr(),final:isFinalPay,...(useBd?{backdated:true}:{})}],totalPaid:newPaid,updatedAt:new Date().toISOString()};
             if(isFinalPay){
               nt.paidInFull=true;
               if(!parseFloat(nt.finalCost)) nt.finalCost=newPaid;
               if(ticketDecision.collect&&nt.status!=="collected"){
                 nt.status="collected";
-                nt.history=[...(t.history||[]),{status:"collected",ts:new Date().toISOString(),note:`Paid in full (${saleId}) and collected.`}];
+                nt.history=[...(t.history||[]),{status:"collected",ts:bdStamp||new Date().toISOString(),note:`Paid in full (${saleId}) and collected.`+(useBd?` (backdated to ${bdDate})`:"")}];
               }
             }
             return nt;
@@ -9459,7 +9459,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
         !exchangeOwesCustomer&&totalPaid>=amountDue&&change>0&&E("div",{style:{color:T.green,fontWeight:700}},"💵 Change: ",fmtMoney(change)),
         !exchangeOwesCustomer&&totalPaid>0&&totalPaid<amountDue&&E("div",{style:{color:T.red,fontWeight:700}},"⚠️ Still owed: ",fmtMoney(amountDue-totalPaid))
       ),
-      isOwnerUser&&!isExchange&&!isReturn&&!appliedCredit&&!cart.some(i=>i.type==="ticket")&&E("div",{style:{border:`1px solid ${bdOn?"#F59E0B":T.border}`,background:bdOn?T.amberLt:"#fff",borderRadius:10,padding:"10px 12px",marginBottom:10}},
+      isOwnerUser&&!isExchange&&!isReturn&&!appliedCredit&&E("div",{style:{border:`1px solid ${bdOn?"#F59E0B":T.border}`,background:bdOn?T.amberLt:"#fff",borderRadius:10,padding:"10px 12px",marginBottom:10}},
         E("label",{style:{display:"flex",alignItems:"center",gap:8,fontSize:13,fontWeight:600,cursor:"pointer"}},
           E("input",{type:"checkbox",checked:bdOn,onChange:e=>{setBdOn(e.target.checked); if(e.target.checked&&!bdDate){setBdDate(addDaysStr(todayStr(),-1));}}}),"📅 Backdate this sale (owner only)"),
         bdOn&&(false
@@ -13215,7 +13215,18 @@ function PayrollManager() {
     ),
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},
       E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"⏱️ Payroll"),
-      E("div",{style:{display:"flex",gap:8}},
+      E("div",{style:{display:"flex",gap:8,flexWrap:"wrap"}},
+        E(Btn,{variant:"danger",style:{fontSize:12},onClick:async()=>{
+          const all=await loadArr("tpp-shifts");
+          if(!all.length){alert("There are no shift entries to void.");return;}
+          const open=all.filter(x=>!x.clockOut).length;
+          if(!confirm("Void ALL "+all.length+" shift entries and start new?"+(open?"\n\nNote: "+open+" person(s) currently clocked in will be voided too and will need to clock in again.":"")+"\n\nThey are moved to an archive (not permanently deleted) and will no longer show in Payroll or weekly totals.")) return;
+          const pin=prompt("Enter owner PIN to confirm:"); if(pin!==OWNER_PIN){alert("Wrong PIN. Nothing was changed.");return;}
+          const arch=await loadArr("tpp-shifts-archive");
+          await save("tpp-shifts-archive",[...all.map(x=>({...x,voidedAt:new Date().toISOString()})),...arch]);
+          await save("tpp-shifts",[]); setShifts([]);
+          alert("Done. "+all.length+" entries voided and archived. Payroll is now empty.");
+        }},"Void all entries"),
         E("input",{type:"month",value:month,onChange:e=>setMonth(e.target.value),style:{...iS,width:"auto"}}),
         E(Sel,{value:filterStaff,onChange:e=>setFilterStaff(e.target.value),style:{width:"auto"}},
           E("option",{value:"all"},"All Staff"),
@@ -13254,7 +13265,7 @@ function PayrollManager() {
                 s.clockOut&&E("div",{style:{fontWeight:700,color:((new Date(s.clockOut)-new Date(s.clockIn))/36e5>14)?T.red:undefined}},fmtDuration(s.clockIn,s.clockOut),((new Date(s.clockOut)-new Date(s.clockIn))/36e5>14)&&E("div",{style:{fontSize:10,fontWeight:700,color:T.red}},"Check - too long")),
                 E("div",{style:{display:"flex",gap:6}},
                   s.earlyFlag&&!s.approved&&E(Btn,{style:{fontSize:10,padding:"4px 8px"},onClick:async()=>{const updated=[...shifts];const idx2=shifts.findIndex(x=>x.id===s.id);if(idx2>=0){updated[idx2]={...s,approved:true};const all=await loadArr("tpp-shifts");await save("tpp-shifts",all.map(x=>x.id===s.id?{...x,approved:true}:x));setShifts(updated);flash("Early clock-in approved ✓");}}},"✅ Approve"),
-                  E(Btn,{variant:"ghost",style:{fontSize:10,padding:"4px 8px"},onClick:()=>setEditingShift({...s})},"✏️ Edit")
+                  E(Btn,{variant:"ghost",style:{fontSize:10,padding:"4px 8px"},onClick:()=>setEditingShift({...s})},"✏️ Edit"),E(Btn,{variant:"ghost",style:{fontSize:10,padding:"4px 8px",marginLeft:4},onClick:async()=>{ if(!confirm("Archive this shift? It will be removed from Payroll and totals but kept in the archive.")) return; const all=await loadArr("tpp-shifts"); const arch=await loadArr("tpp-shifts-archive"); await save("tpp-shifts-archive",[{...s,voidedAt:new Date().toISOString()},...arch]); const keep=all.filter(x=>x.id!==s.id); await save("tpp-shifts",keep); setShifts(keep); }},"Archive")
                 )
               )
             )
