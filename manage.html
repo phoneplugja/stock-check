@@ -12531,7 +12531,7 @@ function ReceivedStockForm({ user }) {
       let pendingPO = null;
       try {
         pendingPO = await createPurchaseOrder({ supplier: payload.supplier, date: todayStr(), currency: "JMD", paymentMethod: "", notes: "Entered by " + payload.by + " on receiving. Add costs and payment method, then Finalize.", source: "staff-receive", needsFinalize: true,
-          lines: payload.lines.map((l, i) => ({ id: Date.now() + "-" + i, name: l.item, category: l.category || guessCaseCategory(catalog, l.item) || guessPoCategory(""), qty: l.qty, unitCost: 0, ...(l.productId != null ? { productId: l.productId } : {}), scannedName: l.item, ...(l.imeis.length ? { imeis: l.imeis } : {}), ...(l.note ? { note: l.note } : {}) })) });
+          lines: payload.lines.map((l, i) => ({ id: Date.now() + "-" + i, name: l.item, category: l.category || (/\btab(let)?\b/i.test(l.item) && l.imeis.length ? "Tablets" : (l.imeis.length || /\b\d{2,3}\s?GB\b/i.test(l.item)) ? "New in box" : (guessCaseCategory(catalog, l.item) || guessPoCategory(""))), qty: l.qty, unitCost: 0, ...(l.productId != null ? { productId: l.productId } : {}), scannedName: l.item, ...(l.imeis.length ? { imeis: l.imeis } : {}), ...(l.note ? { note: l.note } : {}) })) });
       } catch (e) { console.error("Pending PO from received stock:", e); }
       if (pendingPO) payload.poId = pendingPO.id;
       const text = `📦 Received stock from ${payload.supplier} (entered by ${payload.by}): ` + payload.lines.map(l => `${l.qty} × ${l.item}${l.imeis.length ? ` [IMEI: ${l.imeis.join(", ")}]` : ""}${l.note ? ` (${l.note})` : ""}`).join("; ");
@@ -12571,7 +12571,13 @@ function ReceivedStockForm({ user }) {
           E("input", { type: "number", min: 1, value: l.qty, onChange: e => upd(l.id, { qty: e.target.value }), style: { ...iS, width: 70 } }),
           lines.length > 1 && E(Btn, { variant: "ghost", onClick: () => setLines(ls => ls.filter(x => x.id !== l.id)) }, "✕")),
         l.item.trim() && !byName[l.item.trim().toLowerCase()] && E("div", { style: { fontSize: 11, color: T.amber, marginTop: 4 } }, "Not in the catalog — owner will review the name."),
-        (needsImei(l) || l.imeis) && E("textarea", { value: l.imeis, onChange: e => upd(l.id, { imeis: e.target.value }), placeholder: "IMEI(s) — separate with space, comma or new line", rows: 2, style: { ...iS, marginTop: 6, width: "100%", boxSizing: "border-box" } }),
+        (needsImei(l) || l.imeis) && (() => {
+          const q = Math.max(1, Math.min(60, parseInt(l.qty, 10) || 1));
+          const cur = String(l.imeis || "").split(/[\s,;]+/).filter(Boolean);
+          const setAt = (i, v) => { const arr = Array.from({ length: Math.max(q, cur.length) }, (_, k) => cur[k] || ""); arr[i] = v.replace(/[\s,;]+/g, ""); upd(l.id, { imeis: arr.join("\n") || " " }); };
+          return E("div", { style: { marginTop: 6, display: "grid", gap: 6 } }, Array.from({ length: q }, (_, i) =>
+            E("input", { key: i, value: cur[i] || "", onChange: e => setAt(i, e.target.value), inputMode: "text", placeholder: q > 1 ? `IMEI / serial for unit ${i + 1} of ${q}` : "IMEI / serial", style: { ...iS, width: "100%", boxSizing: "border-box" } })));
+        })(),
         !needsImei(l) && !l.imeis && l.item.trim() && E("button", { onClick: () => upd(l.id, { imeis: " " }), style: { background: "none", border: "none", color: T.blue, fontSize: 11, cursor: "pointer", padding: "4px 0" } }, "+ add IMEI"),
         E("input", { value: l.note, onChange: e => upd(l.id, { note: e.target.value }), placeholder: "Note (optional — condition, colour, etc.)", style: { ...iS, marginTop: 6 } }))),
       E("div", { style: { display: "flex", gap: 8, marginTop: 12 } },
