@@ -6876,7 +6876,12 @@ const buildReceiptPdf = async (sale) => {
   if (parseFloat(sale.deliveryCost) > 0) row("Delivery" + (sale.deliveryZone && sale.deliveryZone !== "None" ? " (" + sale.deliveryZone + ")" : ""), fmtMoney(sale.deliveryCost));
   if (parseFloat(sale.surcharge) > 0) row(sale.surchargeLabel || "Card surcharge", fmtMoney(sale.surcharge));
   y += 3; doc.setDrawColor(17,24,39).setLineWidth(0.5).line(cPrice - 36, y - 3.5, W - M, y - 3.5); y += 3.5;
-  row("Total", fmtMoney(sale.total || 0), true);
+  row(sale.isExchange && sale.exchangeCredit != null ? "New items total" : "Total", fmtMoney(sale.total || 0), true);
+  if (sale.isExchange && sale.exchangeCredit != null) {
+    const cr = parseFloat(sale.exchangeCredit) || 0, df = (parseFloat(sale.total) || 0) - cr;
+    row("Trade-in credit" + (sale.exchangeOrigSaleId ? " (receipt " + sale.exchangeOrigSaleId + ")" : ""), "-" + fmtMoney(cr));
+    row(df >= 0 ? "Balance due" : "Refund to customer" + (sale.exchangeRefundMethod === "store_credit" ? " (store credit)" : sale.exchangeRefundMethod ? " (" + sale.exchangeRefundMethod.toUpperCase() + ")" : ""), fmtMoney(Math.abs(df)), true);
+  }
   receiptPaymentsUsed(sale).forEach(([l, v]) => row("Paid — " + l, v));
   if ((parseFloat(sale.change) || 0) > 0) row("Change given", fmtMoney(sale.change));
   y += 4;
@@ -7070,7 +7075,14 @@ const receiptLines = (sale) => {
   if (discs.length) { dash(); discs.forEach(d=>row(d.label||d.reason||(d.type?d.type+" discount":"Discount"), "-"+J(d.amount))); }
   if (parseFloat(sale.surcharge) > 0) { dash(); row(sale.surchargeLabel||"Card surcharge", J(sale.surcharge)); }
   dash();
-  row("Total", JS(sale.total), {b:true, big:true});
+  row(sale.isExchange && sale.exchangeCredit != null ? "New items total" : "Total", JS(sale.total), {b:true, big:true});
+  if (sale.isExchange && sale.exchangeCredit != null) {
+    const cr = parseFloat(sale.exchangeCredit) || 0, df = (parseFloat(sale.total) || 0) - cr;
+    row("Trade-in credit", "-" + J(cr));
+    if (sale.exchangeOrigSaleId) add("  (from receipt " + sale.exchangeOrigSaleId + ")");
+    row(df >= 0 ? "Balance due" : "Refund to customer", J(Math.abs(df)), {b:true});
+    if (df < 0 && sale.exchangeRefundMethod) add("  Refunded via: " + (sale.exchangeRefundMethod === "store_credit" ? "store credit" : sale.exchangeRefundMethod.toUpperCase()));
+  }
   if (sale.ticketId) add("Repair ticket: "+sale.ticketId+(sale.isDeposit ? (sale.ticketBalanceAfter>0 ? " | Balance due: "+J(sale.ticketBalanceAfter) : " | Balance due on collection") : " | Paid in full"));
   [["Cash",sale.cash],["Debit Card",sale.debit_card],["Credit Card",sale.credit_card],["NCB Transfer",sale.ncb_transfer],["Scotia Transfer",sale.scotia_transfer],["Other",sale.other_payment]].filter(([,v])=>parseFloat(v)>0).forEach(([l,v])=>row(l,J(v)));
   if (sale.change>0) row("Change", J(sale.change));
@@ -8238,6 +8250,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
   const [unitPicker,setUnitPicker]=useState(null); // {product, units[]}
   const [showVoided,setShowVoided]=useState(false);
   const [historySearch,setHistorySearch]=useState("");
+  const [hType,setHType]=useState("all");const [hFrom,setHFrom]=useState("");const [hTo,setHTo]=useState("");
   const [emailModal,setEmailModal]=useState(null); // {sale, email}
   const [emailSending,setEmailSending]=useState(false);
   const [orderEmailModal,setOrderEmailModal]=useState(null); // {sale, email}
@@ -8774,6 +8787,16 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
     if(!(await save("tpp-sales",updated))){alert("⚠️ Could NOT be saved. Nothing was changed — please try again.");return;}
     setSales(updated);setSelectedSale(prev=>prev&&prev.id===wvModal.sale.id?{...prev,warrantyVoid:stamp}:prev);setWvModal(null);
   });
+  const setExchangeCredit=async(sale)=>{
+    const o=sales.find(x=>x.id===sale.exchangeOrigSaleId);
+    const v=prompt("Trade-in credit for "+sale.id+" (the value of the item(s) handed back).\n\nThe customer pays/receives: new total ("+fmtMoney(sale.total)+") minus this credit.",sale.exchangeCredit!=null?String(sale.exchangeCredit):"");
+    if(v===null)return; const n=parseFloat(v); if(!isFinite(n)||n<0){alert("Enter a valid amount.");return;}
+    const allSales=await loadSalesForWrite();
+    const updated=allSales.map(x=>x.id===sale.id?{...x,exchangeCredit:n,exchangeCreditSetBy:(user&&user.name)||"Owner",exchangeCreditSetAt:new Date().toISOString()}:x);
+    if(!(await save("tpp-sales",updated))){alert("Could NOT be saved. Nothing was changed.");return;}
+    setSales(updated);setSelectedSale(prev=>prev&&prev.id===sale.id?{...prev,exchangeCredit:n}:prev);
+    alert("Saved. Revenue for this exchange now counts "+fmtMoney((parseFloat(sale.total)||0)-n)+".");
+  };
   const restoreWarranty=async(sale)=>{
     if(!confirm(`Restore the warranty on ${sale.id}? The “warranty voided” mark will be removed (the old reason is kept in the receipt's history).`))return;
     const allSales=await loadSalesForWrite();
@@ -8892,7 +8915,7 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
 
   // ── History view ─────────────────────────────────────────────────────────────
   if(view==="history"){
-    const filtered=sales.filter(s=>showVoided?true:!s.voided).filter(s=>!historySearch||s.id?.toLowerCase().includes(historySearch.toLowerCase())||s.customerName?.toLowerCase().includes(historySearch.toLowerCase())||s.customerPhone?.includes(historySearch)).slice(0,60);
+    const filtered=sales.filter(s=>showVoided?true:!s.voided).filter(s=>!historySearch||s.id?.toLowerCase().includes(historySearch.toLowerCase())||s.customerName?.toLowerCase().includes(historySearch.toLowerCase())||s.customerPhone?.includes(historySearch)).filter(s=>hType==="all"?true:hType==="exchange"?s.isExchange:hType==="return"?s.isReturn:hType==="deposit"?(s.isDeposit||s.isTicketPayment):hType==="sale"?(!s.isExchange&&!s.isReturn&&!s.isDeposit&&!s.isTicketPayment):hType==="voided"?s.voided:hType==="discount"?(parseFloat(s.totalDiscount)>0):true).filter(s=>{const d=String(s.date||s.createdAt||"").slice(0,10);return (!hFrom||d>=hFrom)&&(!hTo||d<=hTo);}).slice(0,(hType!=="all"||hFrom||hTo)?300:60);
     if(selectedSale)return E("div",{style:{maxWidth:600,margin:"0 auto"}},
       // Email modal
       emailModal&&E("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}},
@@ -8999,6 +9022,8 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
         selectedSale.surcharge>0&&E("div",{style:{display:"flex",justifyContent:"space-between",fontSize:12,color:T.muted,marginBottom:2}},E("span",null,selectedSale.surchargeLabel||"Card surcharge"),E("span",null,fmtMoney(selectedSale.surcharge))),
         extWarrantyLines(selectedSale).map((l,i)=>E("div",{key:"ew"+i,style:{fontSize:11,color:T.blue,marginBottom:2}},"🛡️ "+l)),
         E("div",{style:{display:"flex",justifyContent:"space-between",fontSize:15,fontWeight:700,borderTop:`1px solid ${T.border}`,paddingTop:8,marginBottom:12}},E("span",null,"TOTAL"),E("span",{style:{color:selectedSale.isReturn?T.red:T.blue}},fmtMoney(Math.abs(selectedSale.total)))),
+        selectedSale.isExchange&&selectedSale.exchangeCredit==null&&E("div",{style:{background:"#FEF3C7",border:"1px solid #FDE68A",borderRadius:8,padding:"8px 12px",marginBottom:12,fontSize:12,color:"#92400E"}},"Trade-in credit was not recorded on this older exchange, so reports assume the FULL original receipt"+(selectedSale.exchangeOrigSaleId?" ("+selectedSale.exchangeOrigSaleId+")":"")+" was credited. If only some items were traded in, set the real credit.",isOwnerUser&&E("div",{style:{marginTop:6}},E(Btn,{variant:"ghost",style:{fontSize:11,padding:"3px 10px"},onClick:()=>setExchangeCredit(selectedSale)},"Set trade-in credit"))),
+        selectedSale.isExchange&&selectedSale.exchangeCredit!=null&&(()=>{const cr=parseFloat(selectedSale.exchangeCredit)||0,df=(parseFloat(selectedSale.total)||0)-cr;return E("div",{style:{background:"#F5F3FF",border:"1px solid #DDD6FE",borderRadius:8,padding:"8px 12px",marginBottom:12,fontSize:13}},E("div",{style:{display:"flex",justifyContent:"space-between"}},E("span",null,"Trade-in credit"+(selectedSale.exchangeOrigSaleId?" (receipt "+selectedSale.exchangeOrigSaleId+")":"")),E("b",null,"-"+fmtMoney(cr))),E("div",{style:{display:"flex",justifyContent:"space-between",marginTop:4}},E("span",null,df>=0?"Balance due":"Refund to customer"),E("b",null,fmtMoney(Math.abs(df)))),E("div",{style:{fontSize:11,color:T.muted,marginTop:4}},"Revenue counted for this exchange: "+fmtMoney(df)),isOwnerUser&&E("div",{style:{marginTop:4}},E("button",{onClick:()=>setExchangeCredit(selectedSale),style:{background:"none",border:"none",color:T.blue,fontSize:11,cursor:"pointer",padding:0,textDecoration:"underline"}},"Correct credit")));})(),
         E("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,fontSize:12}},
           selectedSale.cash>0&&E("div",{style:{background:"#F9FAFB",borderRadius:6,padding:"6px 10px"}},E("div",{style:{color:T.muted}},"Cash"),E("div",{style:{fontWeight:600}},fmtMoney(selectedSale.cash))),
           selectedSale.debit_card>0&&E("div",{style:{background:"#F9FAFB",borderRadius:6,padding:"6px 10px"}},E("div",{style:{color:T.muted}},"Debit Card"),E("div",{style:{fontWeight:600}},fmtMoney(selectedSale.debit_card))),
@@ -9021,7 +9046,9 @@ function POSSystem({phones=[],onPhonesUpdate,user}){
           E("button",{onClick:()=>setView("pos"),style:{background:"none",border:"none",color:T.blue,fontWeight:700,fontSize:13,cursor:"pointer",padding:0}},"← POS")
         )
       ),
-      E(Input,{placeholder:"🔍 Receipt ID, customer name or phone...",value:historySearch,onChange:e=>setHistorySearch(e.target.value),style:{marginBottom:12}}),
+      E(Input,{placeholder:"Receipt ID, customer name or phone...",value:historySearch,onChange:e=>setHistorySearch(e.target.value),style:{marginBottom:8}}),
+      E("div",{style:{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}},[["all","All"],["sale","Sales"],["exchange","Exchanges"],["return","Returns"],["deposit","Repair payments"],["discount","Discounted"],["voided","Voided"]].map(([k,l])=>E("button",{key:k,onClick:()=>{setHType(k);if(k==="voided")setShowVoided(true);},style:{border:"1px solid "+(hType===k?T.blue:T.border),background:hType===k?T.blueLt:"#fff",color:hType===k?T.blue:T.muted,borderRadius:99,padding:"5px 12px",fontSize:12,fontWeight:600,cursor:"pointer"}},l))),
+      E("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:12,fontSize:12,color:T.muted}},"From",E("input",{type:"date",value:hFrom,onChange:e=>setHFrom(e.target.value),style:{...iS,width:"auto"}}),"To",E("input",{type:"date",value:hTo,onChange:e=>setHTo(e.target.value),style:{...iS,width:"auto"}}),(hFrom||hTo||hType!=="all")&&E("button",{onClick:()=>{setHFrom("");setHTo("");setHType("all");},style:{background:"none",border:"none",color:T.blue,cursor:"pointer",fontSize:12,textDecoration:"underline"}},"Clear filters"),E("span",{style:{marginLeft:"auto"}},filtered.length+" receipt"+(filtered.length===1?"":"s")+(filtered.length?" · "+fmtMoney(filtered.filter(x=>!x.voided).reduce((n,x)=>n+(parseFloat(x.total)||0)-((x.isExchange&&x.exchangeCredit!=null)?(parseFloat(x.exchangeCredit)||0):0),0)):""))),
       isOwnerUser&&historySearch.trim()&&filtered.some(x=>!x.voided&&!x.isReturn&&!x.isExchange)&&E("button",{onClick:()=>bulkVoidMatching(sales.filter(x=>!x.voided).filter(x=>(x.customerName||"").toLowerCase().includes(historySearch.toLowerCase())||(x.id||"").toLowerCase().includes(historySearch.toLowerCase())||(x.customerPhone||"").includes(historySearch))),style:{background:T.red,color:"#fff",border:"none",borderRadius:8,padding:"8px 14px",fontSize:12,fontWeight:700,cursor:"pointer",marginBottom:12}},"🚫 Void all receipts matching this search"),
       filtered.length===0?E("div",{style:{textAlign:"center",padding:"40px 20px",color:T.muted}},"No sales found."):
       E("div",{style:{display:"flex",flexDirection:"column",gap:8}},
