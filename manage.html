@@ -4343,7 +4343,9 @@ The customer has provided:
 - USD to JMD exchange rate: ${parseFloat(exchangeRate).toFixed(2)}
 - Sales tax rate for reference: ${parseFloat(taxRate).toFixed(2)}% (Florida)
 
-Extract ALL phones/devices from this invoice and return ONLY a JSON array.
+Extract ALL phones, tablets and devices from this invoice and return ONLY a JSON array (one element per UNIT: a line with quantity 2 becomes 2 elements).
+
+CURRENCY (important): if the invoice is in JMD / J$ (a local Jamaican supplier invoice with no tax or shipping), then: tax = 0, shipping_cost = 0, total_invoice = the JMD unit price exactly as printed (do NOT multiply by the exchange rate), and item_cost = that JMD unit price divided by ${parseFloat(exchangeRate).toFixed(2)} (so it stays consistent). site = "Local supplier". Item names without IMEIs are fine - leave IMEI fields out. For the make/model/color/storage fields, split names like "Samsung A57 128 GB - Navy" into make Samsung, model A57, storage 128 GB, color Navy; "Samsung Tab A11 64 GB" is a tablet, model Tab A11.
 
 TAX INSTRUCTIONS (important):
 1. Find the TOTAL TAX amount shown on the invoice. Read it exactly as printed — do not calculate it.
@@ -4394,7 +4396,8 @@ Return ONLY the JSON array, no explanation, no markdown.` });
         if (i0 >= 0 && i1 > i0) { try { parsed = JSON.parse(raw.slice(i0, i1 + 1)); } catch {} }
         if (!parsed) throw new Error(data.stop_reason === "max_tokens" ? "The invoice has too many items and the answer was cut off. Upload it in smaller parts." : "AI could not read this invoice. It said: " + raw.slice(0, 140));
       }
-      if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("No phones detected in invoice. Try a clearer image.");
+      if (parsed && !Array.isArray(parsed) && typeof parsed === "object") { const k = Object.keys(parsed).find(k => Array.isArray(parsed[k])); if (k) parsed = parsed[k]; }
+      if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("No phones detected in invoice. The AI replied: " + raw.slice(0, 160) + " — (if this is a local JMD invoice, make sure the exchange rate field is filled in.)");
       const enriched = parsed.map((p, i) => ({ ...p, imei:"", _idx:i, availability:"Available", courier:"FedEx", delivery_date:"" }));
 
       // If an IMEI list image was uploaded, extract all IMEIs and match by description
@@ -7944,7 +7947,7 @@ const findPOImpact = (catalog, stockReceiveHistory, po) => {
 // stock into the business — a manually-entered PO or an AI-scanned invoice — should create a PO
 // through here, so every path into inventory goes PO Created → Received → Testing → Available,
 // with nothing able to skip straight to "in stock."
-async function createPurchaseOrder({ supplier: supplierIn, poRef = "", date, currency = "JMD", fxRate = 0, shipping = 0, tax = 0, paymentMethod, notes = "", lines = [], source = "manual" }) {
+async function createPurchaseOrder({ supplier: supplierIn, poRef = "", date, currency = "JMD", fxRate = 0, shipping = 0, tax = 0, paymentMethod, notes = "", lines = [], source = "manual", needsFinalize = false }) {
   const supplier = await canonSupplier(supplierIn);
   const lineSubtotal = lines.reduce((s, l) => s + (parseFloat(l.unitCost) || 0) * (parseInt(l.qty) || 0), 0);
   const invoiceTotal = lineSubtotal + (parseFloat(shipping) || 0) + (parseFloat(tax) || 0);
@@ -7953,7 +7956,8 @@ async function createPurchaseOrder({ supplier: supplierIn, poRef = "", date, cur
     supplier, poRef, date: date || todayStr(), currency, fxRate: currency === "JMD" ? 1 : (parseFloat(fxRate) || 0),
     shipping: parseFloat(shipping) || 0, tax: parseFloat(tax) || 0,
     paymentMethod, notes, lines, invoiceTotal,
-    status: "Ordered", source, createdAt: new Date().toISOString()
+    status: "Ordered", source, createdAt: new Date().toISOString(),
+    ...(needsFinalize ? { needsFinalize: true } : {})
   };
   const existingPOs = await loadArr("tpp-purchase-orders");
   // The same supplier invoice entered twice (double-click, or scanned twice) would be booked as two
@@ -7961,6 +7965,7 @@ async function createPurchaseOrder({ supplier: supplierIn, poRef = "", date, cur
   const dupe = poRef && existingPOs.find(x => x.status !== "Voided" && x.supplier === supplier && x.poRef === poRef);
   if (dupe && !confirm(`A purchase order for ${supplier} — ${poRef} already exists (${dupe.status || "Ordered"}). Create another anyway? Entering the same invoice twice double-counts the purchase.`)) return null;
   await save("tpp-purchase-orders", [record, ...existingPOs]);
+  if (needsFinalize) return record; // costs unknown yet: the ledger entry is created when the owner finalizes it
   // Logged to the Purchases Ledger, not Expenses — buying inventory swaps cash/AP for an Inventory
   // asset, it doesn't reduce profit yet. It only hits the P&L later, as COGS when each unit sells
   // (see salesCOGS in OwnerDashboard) or as an Inventory Write-off if a unit is lost/damaged.
@@ -12520,11 +12525,18 @@ function ReceivedStockForm({ user }) {
     try {
       const payload = {
         supplier: supplier.trim(), by: user?.name || "Staff", at: new Date().toISOString(),
-        lines: clean.map(l => { const c = byName[l.item.trim().toLowerCase()]; return { item: l.item.trim(), qty: parseInt(l.qty,10), imeis: l.imeis.split(/[\s,;]+/).filter(Boolean), note: l.note.trim(), inCatalog: !!c, category: c?.category || "" }; })
+        lines: clean.map(l => { const c = byName[l.item.trim().toLowerCase()]; return { item: l.item.trim(), qty: parseInt(l.qty,10), imeis: l.imeis.split(/[\s,;]+/).filter(Boolean), note: l.note.trim(), inCatalog: !!c, category: c?.category || "", productId: c?.id }; })
       };
+      // Also create a PENDING purchase order (no costs yet) so the owner only has to add prices and finalize it.
+      let pendingPO = null;
+      try {
+        pendingPO = await createPurchaseOrder({ supplier: payload.supplier, date: todayStr(), currency: "JMD", paymentMethod: "", notes: "Entered by " + payload.by + " on receiving. Add costs and payment method, then Finalize.", source: "staff-receive", needsFinalize: true,
+          lines: payload.lines.map((l, i) => ({ id: Date.now() + "-" + i, name: l.item, category: l.category || guessCaseCategory(catalog, l.item) || guessPoCategory(""), qty: l.qty, unitCost: 0, ...(l.productId != null ? { productId: l.productId } : {}), scannedName: l.item, ...(l.imeis.length ? { imeis: l.imeis } : {}), ...(l.note ? { note: l.note } : {}) })) });
+      } catch (e) { console.error("Pending PO from received stock:", e); }
+      if (pendingPO) payload.poId = pendingPO.id;
       const text = `📦 Received stock from ${payload.supplier} (entered by ${payload.by}): ` + payload.lines.map(l => `${l.qty} × ${l.item}${l.imeis.length ? ` [IMEI: ${l.imeis.join(", ")}]` : ""}${l.note ? ` (${l.note})` : ""}`).join("; ");
       const todos = await loadArr("tpp-todos");
-      await save("tpp-todos", [{ id: Date.now().toString(), text, createdAt: payload.at, resolved: false, source: "system", priority: "high", receivedStock: payload }, ...todos]);
+      await save("tpp-todos", [{ id: Date.now().toString(), text: text + (payload.poId ? "  \u2192 A pending purchase order was created in Purchases (Pending tab): add costs, Finalize, then Receive." : ""), createdAt: payload.at, resolved: false, source: "system", priority: "high", receivedStock: payload, ...(payload.poId ? { poId: payload.poId } : {}) }, ...todos]);
       setSupplier(""); setLines([blank()]);
       setFlash("✅ Sent to the owner's To Do list"); setTimeout(() => setFlash(""), 4000);
       refreshMine();
@@ -13043,8 +13055,10 @@ function ToDoTab({ isOwner }) {
     const updated = todos.map(t=>t.id===id?{...t,resolved:true,resolvedAt:new Date().toISOString()}:t);
     await save("tpp-todos", updated); setTodos(updated);
   };
-  const active = todos.filter(t=>!t.resolved);
-  const resolved = todos.filter(t=>t.resolved);
+  // Received-stock entries carry supplier names (and lead to costs) - owner only.
+  const visibleTodos = isOwner ? todos : todos.filter(t=>!t.receivedStock&&!t.eodPendingDate);
+  const active = visibleTodos.filter(t=>!t.resolved);
+  const resolved = visibleTodos.filter(t=>t.resolved);
   return E("div",{style:{maxWidth:600,margin:"0 auto"}},
     E("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
       E("h2",{style:{fontFamily:"'Space Grotesk',sans-serif",fontWeight:800,fontSize:20,margin:0}},"✅ To Do"),
@@ -14028,7 +14042,7 @@ function PurchasesLedgerView({ onBack }) {
     const returnsCredited = poEntries.filter(e=>e.category==="Purchase Return").reduce((s,e)=>s+amt(e),0);
     if (poFxRate(po)===0) { issues.push({ po, needsRate:true, ledgerNet, expected:null, note:`${po.currency} PO has no exchange rate — amounts are unconverted` }); return; }
     const expected = po.status==="Voided" ? (po.voidRetainedCost||0) : invoiceJMD(po) + returnsCredited;
-    if (!poEntries.length) { if (po.status!=="Voided") issues.push({ po, ledgerNet:0, expected, note:"No ledger entry for this PO" }); }
+    if (!poEntries.length) { if (po.status!=="Voided"&&!po.needsFinalize) issues.push({ po, ledgerNet:0, expected, note:"No ledger entry for this PO" }); }
     else if (Math.abs(ledgerNet - expected) > 0.05)
       issues.push({ po, ledgerNet, expected, note: po.status==="Voided" ? "Voided PO net doesn't match the cost kept on hand" : "Ledger net differs from PO invoice total" });
   });
@@ -14274,7 +14288,11 @@ function PurchasesTab() {
       const lineSub = po.lines.reduce((sum, l) => sum + (parseFloat(l.unitCost) || 0) * (parseInt(l.qty) || 0), 0);
       const invTotal = lineSub + shippingAmt + taxAmt;
       const fxNew = po.currency === "JMD" ? 1 : (parseFloat(po.fxRate) || 0);
-      const updatedPO = { ...cur, supplier: await canonSupplier(po.supplier), poRef: po.poRef, date: po.date || cur.date, currency: po.currency, fxRate: fxNew,
+      if (cur.needsFinalize) {
+        const zero = po.lines.filter(l => !(parseFloat(l.unitCost) > 0));
+        if (zero.length && !confirm(`${zero.length} line(s) still have no cost (${zero.slice(0,3).map(l=>l.name).join(", ")}${zero.length>3?"…":""}). Finalize anyway? Those items will be booked at J$0.`)) return;
+      }
+      const updatedPO = { ...cur, ...(cur.needsFinalize ? { needsFinalize: false, finalizedAt: new Date().toISOString() } : {}), supplier: await canonSupplier(po.supplier), poRef: po.poRef, date: po.date || cur.date, currency: po.currency, fxRate: fxNew,
         shipping: shippingAmt, tax: taxAmt, paymentMethod: po.paymentMethod, notes: po.notes, lines: po.lines, invoiceTotal: invTotal, editedAt: new Date().toISOString() };
       await save("tpp-purchase-orders", all.map(x => x.id === editingPOId ? updatedPO : x));
       try {
@@ -14283,7 +14301,11 @@ function PurchasesTab() {
         const patched = ledger.map(e => e && e.poId === editingPOId ? { ...e, date: updatedPO.date, payment_method: updatedPO.paymentMethod,
           amount: round2(invTotal * (fx || 1)), amountOriginal: invTotal, currency: updatedPO.currency, fxRate: fx || 0, fxMissing: !fx,
           supplier: updatedPO.supplier, poRef: updatedPO.poRef, details: `PO ${updatedPO.poRef || updatedPO.id} — ${updatedPO.supplier}${updatedPO.currency !== "JMD" ? ` (${updatedPO.currency})` : ""}` } : e);
+        if (cur.needsFinalize && !ledger.some(e => e && e.poId === editingPOId)) {
+          patched.unshift({ date: updatedPO.date, category: "Inventory Purchase", payment_method: updatedPO.paymentMethod, amount: round2(invTotal * (fx || 1)), amountOriginal: invTotal, currency: updatedPO.currency, fxRate: fx || 0, fxMissing: !fx, supplier: updatedPO.supplier, poId: updatedPO.id, poRef: updatedPO.poRef, details: `PO ${updatedPO.poRef || updatedPO.id} — ${updatedPO.supplier}`, logged_by: "", source: "purchase_order", createdAt: new Date().toISOString() });
+        }
         await save("tpp-purchases-ledger", patched);
+        if (cur.needsFinalize) { const td = await loadArr("tpp-todos"); await save("tpp-todos", td.map(t => t && t.poId === editingPOId && !t.resolved ? { ...t, resolved: true, resolvedAt: new Date().toISOString() } : t)); }
       } catch (e) { console.error("PO ledger update error:", e); }
       setPos(pos.map(x => x.id === editingPOId ? updatedPO : x));
       setEditingPOId(null); setPOS(emptyPO()); setView("pos");
@@ -14508,10 +14530,10 @@ function PurchasesTab() {
           const v=viewingPO;
           setPOS({ supplier:v.supplier||"", poRef:v.poRef||"", date:v.date||todayStr(), currency:v.currency||"JMD", fxRate:v.fxRate?String(v.fxRate):"",
             shipping:v.shipping?String(v.shipping):"", shippingPct:false, tax:v.tax?String(v.tax):"", taxPct:false,
-            paymentMethod:v.paymentMethod||"Cash", notes:v.notes||"", lines:(v.lines||[]).map(l=>({...l})) });
+            paymentMethod:v.needsFinalize?"":(v.paymentMethod||"Cash"), notes:v.notes||"", lines:(v.lines||[]).map(l=>({...l})) });
           setEditingPOId(v.id); setViewingPO(null); setView("new");
-        }},"✏️ Edit"),
-        viewingPO.status!=="Voided"&&viewingPO.status!=="Received"&&E(Btn,{variant:"ghost",style:{color:T.green},onClick:()=>{setViewingPO(null);setView("receive");}},"📥 Receive Stock"),
+        }},viewingPO.needsFinalize?"Finalize (add costs)":"✏️ Edit"),
+        viewingPO.status!=="Voided"&&viewingPO.status!=="Received"&&!viewingPO.needsFinalize&&E(Btn,{variant:"ghost",style:{color:T.green},onClick:()=>{setViewingPO(null);setView("receive");}},"📥 Receive Stock"),
         viewingPO.status==="Received"&&E(Btn,{variant:"ghost",onClick:()=>openPOLabels(viewingPO)},"🏷️ Print labels"),
         viewingPO.status!=="Voided"&&E(Btn,{variant:"danger",onClick:()=>voidPO(viewingPO.id)},"🚫 Void")
       )
@@ -14595,7 +14617,7 @@ function PurchasesTab() {
         E(Field,{label:"Date"},E(Input,{type:"date",value:po.date,onChange:e=>setPO("date",e.target.value)})),
         E(Field,{label:"Currency"},E(Sel,{value:po.currency,onChange:e=>setPO("currency",e.target.value)},PO_CURRENCIES.map(c=>E("option",{key:c,value:c},c)))),
         po.currency!=="JMD"&&E(Field,{label:`Exchange rate (JMD per 1 ${po.currency})`,required:true},E(Input,{type:"number",placeholder:"e.g. 157",value:po.fxRate,onChange:e=>setPO("fxRate",e.target.value)})),
-        E(Field,{label:"Payment Method",required:true},E(Sel,{value:po.paymentMethod,onChange:e=>setPO("paymentMethod",e.target.value)},PAYMENT_METHODS.map(m=>E("option",{key:m,value:m},m))))
+        E(Field,{label:"Payment Method",required:true},E(Sel,{value:po.paymentMethod,onChange:e=>setPO("paymentMethod",e.target.value)},[!po.paymentMethod&&E("option",{key:"_",value:""},"Select payment method..."),...PAYMENT_METHODS.map(m=>E("option",{key:m,value:m},m))]))
       ),
       E("div",{style:{display:"grid",gridTemplateColumns:"1fr auto 1fr auto",gap:8,alignItems:"flex-end",marginBottom:12}},
         E(Field,{label:"Shipping"},E(Input,{type:"number",placeholder:"0",value:po.shipping,onChange:e=>setPO("shipping",e.target.value)})),
@@ -14710,6 +14732,7 @@ function PurchasesTab() {
               E("div",null,
                 E("div",{style:{fontWeight:700,fontSize:14}},p.supplier,p.poRef?` — ${p.poRef}`:""),
                 E("div",{style:{fontSize:12,color:T.muted,marginTop:2}},p.date,` · ${(p.lines||[]).length} line items · `,p.currency||"JMD"),
+                p.needsFinalize&&E("div",{style:{fontSize:11,color:T.amber,fontWeight:700,marginTop:2}},"Needs finalizing - entered by staff, add costs and payment method"),
                 p.status==="Voided"&&E("div",{style:{fontSize:11,color:T.red,marginTop:2}},"Reason: ",p.voidReason),
                 p.receivedAt&&E("div",{style:{fontSize:11,color:T.green,marginTop:2}},"Received: ",fmtDate(p.receivedAt))
               ),
@@ -14777,7 +14800,7 @@ function ReceiveStockTab({ onCatalogUpdate }) {
 
   useEffect(()=>{
     Promise.all([loadArr("tpp-purchase-orders"), loadCatalog()]).then(([p,c])=>{
-      setPos((p||[]).filter(x=>x.status!=="Voided"&&x.status!=="Received"));
+      setPos((p||[]).filter(x=>x.status!=="Voided"&&x.status!=="Received"&&!x.needsFinalize));
       setCatalog(c||[]);
     });
   },[]);
